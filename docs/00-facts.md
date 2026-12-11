@@ -120,8 +120,32 @@ Get-Url https://example.com/file.zip .tools\file.zip
 | `downloads.godotengine.org` | 返回 200 但内容是 JS 页面，不是二进制 |
 | `github.com` release 资源 / `codeload` / `api.github.com` | **挂起或 `socket hang up`**，多次重试均失败 |
 
-结论：**不要依赖 GitHub 的 release 资源下载**。`scripts/fetch.mjs` 已内置重试 + Range 断点续传，
-但对持续挂起的连接无效（每次要等 60s 空闲超时）。
+**2026-12-12 02:2x 复核：shell 侧出网已整体中断**，连 `www.baidu.com`、`api.nuget.org` 都超时，
+因此**换任何镜像站都没有意义**（不是 GitHub 被墙，是本机出网被切断）。实测失败的镜像写法：
+
+| 镜像 | 结果 |
+|---|---|
+| `ghproxy.net` / `ghfast.top` / `gh-proxy.com` | 10s 超时 |
+| `mirror.ghproxy.com` / `gh.llkk.cc` | 连接建立后 idle timeout |
+| `hub.gitmirror.com` | DNS `ENOTFOUND` |
+| `kkgithub.com` | TLS `tlsv1 alert internal error` |
+| `cdn.jsdelivr.net` / `gcore.jsdelivr.net` / `data.jsdelivr.com` | 超时 |
+| `cdn.statically.io` / `raw.githack.com` | idle timeout |
+
+另有两条**半可用**的通道，注意其能力边界：
+
+1. **harness 的 `web_fetch`**：走宿主进程网络，**能取文本/JSON**（已验证可读 jsDelivr 的仓库文件清单、
+   GitHub 搜索 API）。但**不能传二进制**，且不支持的 MIME（如 `.csproj` 的 `application/octet-stream`）会被拒。
+2. **`web_search`**：只能拿网页摘要。
+
+> 结论：**凡是需要下载 `.dll`/`.pck`/`.zip` 的动作，本机目前一律做不了**，只能由人在自己的网络环境里下载后放进目录。
+
+### 8.1.1 BaseLibCompatibilityHelper 的定位（已查清来源）
+
+通过 jsDelivr 的仓库文件清单核对 `Alchyr/BaseLib-StS2@v3.4.9` 的**全部 300+ 个文件**：
+**仓库里没有 helper 的工程或源码**；GitHub 仓库搜索 `BaseLibCompatibilityHelper` 结果也是 0。
+它只以 **release 附件**形式存在（`BaseLibCompatibilityHelper.dll` / `.json` / `.zip`），
+因此无法通过「从源码编译」绕开——只能在拿到文件后安装，或在本地自建同标识的替身程序集（见 §8.2 方案 4）。
 
 ### 8.2 阻塞项：BaseLibCompatibilityHelper
 
