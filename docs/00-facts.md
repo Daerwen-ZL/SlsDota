@@ -120,7 +120,8 @@ Get-Url https://example.com/file.zip .tools\file.zip
 | `downloads.godotengine.org` | 返回 200 但内容是 JS 页面，不是二进制 |
 | `github.com` release 资源 / `codeload` / `api.github.com` | **挂起或 `socket hang up`**，多次重试均失败 |
 
-**2026-12-12 02:2x 复核：shell 侧出网已整体中断**，连 `www.baidu.com`、`api.nuget.org` 都超时，
+**2026-12-12 03:0x 修正**：不是"整机断网"。实测 **`git push` 与浏览器下载都可正常出网**（凭据已存于 Windows 凭据管理器），
+**只有脚本通道（node / curl / Invoke-WebRequest）被拦**——同一时刻它们对 `www.baidu.com`、`api.nuget.org` 都超时。因此：
 因此**换任何镜像站都没有意义**（不是 GitHub 被墙，是本机出网被切断）。实测失败的镜像写法：
 
 | 镜像 | 结果 |
