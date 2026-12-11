@@ -32,7 +32,8 @@ Necrobinder 使用召唤（Osty）；Regent 使用星币（`AfterStarsGained`）
 | Node.js | ✅ 已装（**不在 PATH**） | `C:\Program Files\nodejs\node.exe`，**v26.15.0**，npm 11.21.3；TLS 正常（BoringSSL） |
 | VS Code | ✅ 已装（**不在 PATH**） | `C:\Program Files\Microsoft VS Code\bin\code.cmd`，1.150.0（C# 扩展需自行安装） |
 | .NET SDK | 由 `scripts/setup-toolchain.ps1` 安装 | `<repo>\.tools\dotnet\dotnet.exe`，版本 **9.0.321** |
-| MegaDot | 由 `scripts/setup-toolchain.ps1` 安装 | `<repo>\.tools\MegaDot`，版本 **4.5.1-m.14** |
+| MegaDot | ✅ 已装（2026-12-12） | `<repo>\.tools\MegaDot`，**4.5.1-m.14**，可执行 `MegaDot_v4.5.1-stable_mono_win64_console.exe`（脚本优先用 `_console` 版）。**必须设 `DOTNET_ROOT`**，否则报 `Failed to load hostfxr` 后 signal 11 ⇒ 一律走 `scripts\megadot.ps1` |
+| GDRE | ✅ 已装（2026-12-12） | `<repo>\.tools\GDRE\gdre_tools.exe`，**v2.7.4**（Godot RE Tools）。Godot 应用，启动前要写 `user://logs` 到 `%APPDATA%`，本机子进程写不进去会崩 ⇒ 一律走 `scripts\gdre.ps1`（自动把 APPDATA 指到 `.tools\tmp\gdre-appdata`） |
 | Python | ✅ 由 DSH 提供（含 Pillow 12.3） | `...\dependencies\python\python.exe` |
 | 磁盘 | C: 458 GB 空闲 / D: **19.1 GB** 空闲 | 仓库、工具链、解包一律放 C 盘 |
 
@@ -74,6 +75,7 @@ Get-Url https://example.com/file.zip .tools\file.zip
 | MegaDot 4.5.1-m.14 Windows | `https://megadot.megacrit.com/api/4.5.1-m.14/megadot-4.5.1-m.14-windows-x86_64-llvm-editor-csharp.zip`（551 MB，附 `.sha256`） |
 | MegaDot NuGet feed | `https://megadot.megacrit.com/nuget/index.json` |
 | BaseLib latest | `https://api.github.com/repos/Alchyr/BaseLib-StS2/releases/latest` → 当前 **v3.4.9**（`BaseLib.dll` / `.pck` / `.json` 直链） |
+| GDRE Tools v2.7.4 (win-x64) | `https://github.com/GDRETools/gdsdecomp/releases/download/v2.7.4/GDRE_tools-v2.7.4-windows.zip`（40.7 MB，sha256 `af24c563eee501effb194d83595de64696c32547b2246034dbfb891a24bfa0ad`） |
 | 官方上传器 | `https://github.com/megacrit/sts2-mod-uploader` |
 
 ## 5. 官方 Mod API 要点（`sts2.xml` 与社区文档交叉确认）
@@ -132,8 +134,14 @@ Get-Url https://example.com/file.zip .tools\file.zip
 - [x] .NET SDK 9.0.321（装在 `<repo>\.tools\dotnet`，路径重定向见 §8.4）
 - [x] NuGet 包还原到 `<repo>\.tools\nuget-packages`（Godot.NET.Sdk / Krafs.Publicizer / BaseLib / ModAnalyzers / PckPacker）
 - [x] BaseLib 3.4.9 运行文件（从 NuGet 包的 `Content/` 安装到 `mods\BaseLib`）
-- [x] VS Code 1.150 已装（`C:\Program Files\Microsoft VS Code\bin\code.cmd`）；如需 C# 支持再装扩展
-- [ ] **BaseLibCompatibilityHelper** —— 当前唯一阻塞项，见 §8.2
+- [x] VS Code 1.150 已装（`C:\Program Files\Microsoft VS Code\bin\code.cmd`）；C# 扩展未装
+- [x] **BaseLibCompatibilityHelper** —— 已人工下载并验证（§8.2）
+- [x] **MegaDot 4.5.1-m.14** —— 已装 `.tools\MegaDot`（sha256 校验通过），导出实测可用
+- [x] **GDRE Tools 2.7.4** —— 已装 `.tools\GDRE`，`--list-files` / `--recover` 实测可用
+- [x] 工具链自检：`.\scripts\verify-tools.ps1`（`-Full` 会做一次 pck 导出 + GDRE 读回）
+- [ ] **`dotnet publish` 仍不可用**：MegaDot 已装，但 `GodotPublish`（csproj L120-129）在 MSBuild 里
+      起 Godot 时没有 `DOTNET_ROOT`，且工程缺 `.sln`（导出只 warning，产物还含 `.cs` 源码）。
+      要启用需先在 `local.props` 设 `GodotPath` 并在 Exec 里补环境变量，见 §8.5
 - [ ] 可选：把 `.tools\dotnet` 与 `C:\Program Files\Git\cmd` 加进用户 PATH（脚本已用绝对路径，非必需）
 
 ## 8. 当前阻塞与网络现状（2026-12-12 实测）
@@ -167,6 +175,21 @@ Get-Url https://example.com/file.zip .tools\file.zip
 2. **`web_search`**：只能拿网页摘要。
 
 > 结论：**凡是需要下载 `.dll`/`.pck`/`.zip` 的动作，本机目前一律做不了**，只能由人在自己的网络环境里下载后放进目录。
+
+> ⚠️ **2026-12-12 03:1x 推翻上面这条结论（重要）**：MegaDot 551 MB 与 GDRE 40.7 MB 都已用脚本下完，
+> 关键不是"出网被切断"，而是**这些 CDN 会对"一次性 GET 整个文件"的连接做 tarpit**：
+> 请求建立、响应头返回 `content-length`，然后**一个字节都不发**（60 s idle timeout）。
+> 同一个 URL 换成 **带 `Range: bytes=…` 的分块请求** 立刻正常，而且限速是**按连接**的：
+>
+> | 方式 | 实测 |
+> |---|---|
+> | 普通 GET（fetch.mjs 原来的方式） | 0 字节，idle timeout |
+> | 单连接 Range 2 MB | 1.8 s 传完（≈1.1 MB/s） |
+> | 4 连接 × 8 MB 分块 | **551 MB / 24 s（≈23 MB/s）** |
+>
+> 所以下载一律走 `scripts/fetch-chunk.mjs`（HEAD 取长度 → Range 分块 → 多连接 → `.part` 断点续传），
+> 并在安装脚本里核对 sha256。GitHub release 资源同理（会 302 到 `release-assets.githubusercontent.com`，
+> 只要带 Range + 浏览器 UA 就能下）。旧结论里的"镜像站"尝试不必再重复。
 
 ### 8.1.1 BaseLibCompatibilityHelper 的定位（已查清来源）
 
@@ -234,11 +257,46 @@ Could not load file or assembly 'BaseLibCompatibilityHelper, Version=1.0.0.0, ..
    放好后跑 `.\scripts\verify.ps1` 并启动游戏，日志应出现成功加载 BaseLib 与 SlardarMod。
 3. 网络恢复后再试 `.\scripts\install-baselib.ps1 -FromGitHub`（脚本会自动补 `BaseLib.dll` 等，但 helper 仍需手动）。
 
-### 8.3 不依赖 Godot 的打包方式（已采用）
+### 8.3 不依赖 Godot 的打包方式（仍为默认）
 
-MegaDot 下载被限速，因此 `.pck` 改由 NuGet 包 `BSchneppe.StS2.PckPacker` 在 `dotnet build` 时直接生成。
-本 mod 的 pck 只含 JSON/PNG，不需要 Godot 的资源导入，这条路完全够用；
-将来若需要场景/动画/自定义 shader，再回到 MegaDot 导出流程（`GodotPath` 已在 `Directory.Build.props` 预留）。
+`.pck` 由 NuGet 包 `BSchneppe.StS2.PckPacker` 在 `dotnet build` 时直接生成。
+本 mod 的 pck 只含 JSON/PNG，不需要 Godot 的资源导入，这条路完全够用，`publish.ps1` 也一直用它。
+
+**2026-12-12 更新**：MegaDot 已装好（§8.5），所以"将来需要场景/动画/shader 再走 Godot 导出"这条路
+已经可用，但**默认构建链不变**——PckPacker 更快，也不依赖 MSBuild 里的 Godot 环境。
+
+### 8.5 MegaDot 装了之后能做什么、还差什么
+
+已实测（`scripts\verify-tools.ps1 -Full` 覆盖）：
+
+```powershell
+# 版本：必须与游戏内嵌引擎一致
+.\scripts\megadot.ps1 --headless --version      # 4.5.1.m.14.mono.custom_build
+
+# 导出 pck（约 30-60 s，产物 205 KB）
+.\scripts\megadot.ps1 --headless --path .\SlardarMod --export-pack BasicExport out.pck
+
+# GDRE：列 pck 内容 / 整包恢复成可编辑工程
+.\scripts\gdre.ps1 --headless --list-files="D:\...\SlayTheSpire2.pck"
+.\scripts\gdre.ps1 --headless --recover="D:\...\SlayTheSpire2.pck" --output=.tools\tmp\sts2-recovered
+```
+
+三个坑（都已封装进 wrapper，直接用脚本就不会踩）：
+
+1. **MegaDot 缺 hostfxr 会崩**：报 `.NET: Failed to load hostfxr` 后 `signal 11`。
+   `scripts\megadot.ps1` 会把 `DOTNET_ROOT` 指到 `.tools\dotnet`；`._sc_` 标记让编辑器数据留在
+   `.tools\MegaDot` 而不是 `%APPDATA%`（子进程写不进去）。
+2. **GDRE 起不来**：它启动即写 `%APPDATA%\Godot\app_userdata\...\logs`，被拒后直接段错误。
+   `scripts\gdre.ps1` 把 `APPDATA` 改到 `.tools\tmp\gdre-appdata` 再启动。
+3. **`--export-pack` 的告警**：`res://SlardarModCode/MainFile.cs is a C# file but no solution file exists`。
+   工程没有 `.sln`，导出不会失败，但会把 `.cs` 源码一起塞进 pck（205 KB vs PckPacker 的 175 KB）。
+   发布前若要启用 Godot 导出，必须先补 `.sln` 并在 `export_presets.cfg` 里排除 `*.cs`。
+4. **导出会弄脏工作树**：MegaDot 第一次打开工程会生成 `*.import` / `*.cs.uid`（26 个）。
+   当前默认链（PckPacker）不需要它们，本次已清理；等真正切到 Godot 导出时再决定是否提交
+   （Godot 官方建议 `.import` 入库，§6 也这么写）。
+
+**因此 `dotnet publish` 仍会失败**（csproj 的 `NeedGodotForPublish` 只检查 `GodotPath` 是否存在，
+而 `GodotPublish` 的 Exec 在 MSBuild 里没有 `DOTNET_ROOT`）。目前请继续用 `.\scripts\publish.ps1`。
 
 ### 8.4 Windows PowerShell 5.1 与本机路径的两个坑（已处理）
 

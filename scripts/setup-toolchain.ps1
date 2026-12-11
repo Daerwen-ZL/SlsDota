@@ -72,6 +72,42 @@ function Get-Cached {
     return $out
 }
 
+function Get-CachedChunked {
+    <#
+    For hosts that tarpit a plain GET (megadot.megacrit.com does: headers arrive,
+    body never does). fetch-chunk.mjs asks for Range chunks over several
+    connections instead, which the same hosts serve fast.
+    #>
+    param([string] $Url, [string] $Name, [int] $Connections = 4)
+
+    New-Item -ItemType Directory -Force -Path $Cache | Out-Null
+    $out = Join-Path $Cache $Name
+    if ((Test-Path $out) -and -not $Force) {
+        $mb = [math]::Round((Get-Item $out).Length / 1MB, 1)
+        Write-Host "  cached: $Name ($mb MB)"
+        return $out
+    }
+    Write-Host "  downloading (chunked): $Url"
+    $fetcher = Join-Path $PSScriptRoot 'fetch-chunk.mjs'
+    & $NodeExe $fetcher $Url $out "--connections=$Connections"
+    if ($LASTEXITCODE -ne 0) { throw "download failed ($LASTEXITCODE): $Url" }
+    $mb = [math]::Round((Get-Item $out).Length / 1MB, 1)
+    Write-Host "  downloaded: $Name ($mb MB)"
+    return $out
+}
+
+function Assert-Sha256 {
+    param([string] $File, [string] $ShaFile, [string] $Label)
+    if (-not (Test-Path $ShaFile)) { Write-Warning "no checksum file for $Label, skipping"; return }
+    $want = ((Get-Content $ShaFile -Raw) -split '\s+')[0].ToLower()
+    $got = (Get-FileHash $File -Algorithm SHA256).Hash.ToLower()
+    if ($want -and $got -ne $want) {
+        Remove-Item $File -Force -ErrorAction SilentlyContinue
+        throw "sha256 mismatch for $Label`n  expected $want`n  got      $got"
+    }
+    Write-Host "  sha256 ok: $Label"
+}
+
 Write-Host '=== StS2 mod toolchain ==='
 
 # ---------- .NET SDK ----------
@@ -103,12 +139,19 @@ if (Test-Path $MegaDotDir) {
 Write-Host "[MegaDot] $(if ($megaExe) { "exe: $megaExe" } else { "not installed at $MegaDotDir" })"
 
 if (-not $CheckOnly -and -not $megaExe) {
-    $zip = Get-Cached $MegaDotUrl $MegaDotFile
+    $zip = Get-CachedChunked $MegaDotUrl $MegaDotFile 4
+    $shaFile = Get-CachedChunked "$MegaDotUrl.sha256" "$MegaDotFile.sha256" 1
+    Assert-Sha256 -File $zip -ShaFile $shaFile -Label $MegaDotFile
     Write-Host "  extracting to $MegaDotDir ... (551 MB zip, this takes a few minutes)"
     if ($Force -and (Test-Path $MegaDotDir)) { Remove-Item $MegaDotDir -Recurse -Force }
     Expand-ZipFast $zip $MegaDotDir
+    # Godot self-contained mode: keeps editor settings/user data next to the
+    # binary instead of %APPDATA%\Godot, which child processes cannot write here.
+    New-Item -ItemType File -Force -Path (Join-Path $MegaDotDir '._sc_') | Out-Null
     $megaExe = Get-ChildItem $MegaDotDir -Recurse -Filter '*.exe' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match 'megadot|godot' } | Select-Object -First 1 -ExpandProperty FullName
+        Where-Object { $_.Name -match 'megadot|godot' } |
+        Sort-Object { if ($_.Name -match 'console') { 0 } else { 1 } } |
+        Select-Object -First 1 -ExpandProperty FullName
 }
 
 Write-Host ''
@@ -116,6 +159,16 @@ Write-Host '=== summary ==='
 Write-Host ("dotnet  : " + $(if ($dotnetReady) { "$DotnetExe" } else { 'MISSING' }))
 if ($dotnetReady) { Write-Host ("          " + ((& $DotnetExe --list-sdks 2>&1) -join '; ')) }
 Write-Host ("MegaDot : " + $(if ($megaExe) { $megaExe } else { 'MISSING' }))
+if ($megaExe) {
+    # MegaDot needs hostfxr; without DOTNET_ROOT it aborts with signal 11.
+    $env:DOTNET_ROOT = $DotnetDir
+    $ver = (& $megaExe --headless --version 2>&1 | Where-Object { $_ -match '\d+\.\d+' } | Select-Object -First 1)
+    if ($ver) { Write-Host ("          " + $ver.Trim()) }
+}
+Write-Host ("GDRE    : " + $(if (Test-Path (Join-Path $ToolsRoot 'GDRE\gdre_tools.exe')) {
+            Join-Path $ToolsRoot 'GDRE\gdre_tools.exe'
+        }
+        else { 'MISSING (run scripts\setup-gdre.ps1)' }))
 Write-Host ("cache   : " + (Resolve-Path $Cache -ErrorAction SilentlyContinue))
 
 if (-not $CheckOnly -and (-not $dotnetReady -or -not $megaExe)) {

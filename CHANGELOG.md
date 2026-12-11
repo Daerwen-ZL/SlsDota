@@ -13,10 +13,15 @@
 - Git 门禁：`.githooks/pre-commit`（sh）与 `scripts/precommit-check.ps1`（受限环境等价实现）
 - 工程：用官方社区模板生成角色工程，改用 `BSchneppe.StS2.PckPacker` 免 Godot 打包
 - 本地化：角色与建筑师的英文条目（含 `shortTitle`）
+- 工具链：MegaDot 4.5.1-m.14（`.tools\MegaDot`，sha256 校验）与 GDRE Tools 2.7.4（`.tools\GDRE`）
+- 安装脚本：`scripts/setup-gdre.ps1`；`scripts/fetch-chunk.mjs`（Range 分块 + 多连接 + 断点续传）
+- 运行包装：`scripts/megadot.ps1`（补 `DOTNET_ROOT`）、`scripts/gdre.ps1`（重定向 `APPDATA`）
+- 自检：`scripts/verify-tools.ps1`（`-Full` 时做一次 pck 导出 + GDRE 读回）
 
 ### Fixed
 - Windows PowerShell 5.1 编码坑：所有脚本统一 UTF-8 BOM（`scripts/to-utf8bom.ps1`）
 - `dotnet` 的 home/temp/NuGet 路径重定向到仓库内，构建自包含
+- 下载被 CDN tarpit（整文件 GET 零字节）：改 Range 分块后 551 MB 只需 24 s
 
 ### Known issues
 - **BaseLibCompatibilityHelper 缺失**导致 BaseLib 无法加载（详见 `docs/00-facts.md` §8.2）；

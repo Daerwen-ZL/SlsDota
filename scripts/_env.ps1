@@ -11,6 +11,12 @@ $script:ManifestPath = Join-Path $script:ProjectDir 'SlardarMod.json'
 $script:ToolsRoot = Join-Path $script:RepoRoot '.tools'
 $script:DotnetExe = Join-Path $script:ToolsRoot 'dotnet\dotnet.exe'
 $script:MegaDotRoot = Join-Path $script:ToolsRoot 'MegaDot'
+$script:GdreRoot = Join-Path $script:ToolsRoot 'GDRE'
+$script:GdreExe = Join-Path $script:GdreRoot 'gdre_tools.exe'
+# GDRE (Godot based) insists on writing user://logs next to the profile; the
+# sandbox denies child processes writes to %APPDATA%, so point APPDATA at the
+# workspace when launching it (the wrapper scripts/gdre.ps1 does this).
+$script:GdreUserData = Join-Path $script:ToolsRoot 'tmp\gdre-appdata'
 $script:NodeExe = $(@(
         'C:\Program Files\nodejs\node.exe'
         'C:\Users\Administrator\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe'
@@ -35,15 +41,27 @@ function Get-PythonExe {
 }
 
 function Get-GodotExe {
-    <# 找到 MegaDot 的可执行文件（不同发布包命名略有差异）。 #>
+    <#
+    找到 MegaDot 的可执行文件（不同发布包命名略有差异）。
+    优先 *_console.exe：它带控制台、适合脚本，非 console 版在无窗口环境里会缺
+    标准输出。MegaDot 还要求能找到 hostfxr，所以调用方应通过 scripts\megadot.ps1
+    设置 DOTNET_ROOT（见该脚本）。
+    #>
     if (-not (Test-Path $script:MegaDotRoot)) {
         throw "MegaDot not installed at $($script:MegaDotRoot). Run scripts\setup-toolchain.ps1"
     }
     $exe = Get-ChildItem $script:MegaDotRoot -Recurse -Filter '*.exe' -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^(MegaDot|Godot|megadot|godot).*\.exe$' } |
+        Sort-Object { if ($_.Name -match 'console') { 0 } else { 1 } } |
         Select-Object -First 1 -ExpandProperty FullName
     if (-not $exe) { throw "no MegaDot/Godot executable found under $($script:MegaDotRoot)" }
     return $exe
+}
+
+function Assert-Gdre {
+    if (-not (Test-Path $script:GdreExe)) {
+        throw "GDRE not installed at $($script:GdreExe). Run scripts\setup-gdre.ps1"
+    }
 }
 
 function Assert-Project {

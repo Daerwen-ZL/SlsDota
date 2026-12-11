@@ -16,8 +16,9 @@
 ## 快速开始
 
 ```powershell
-# 1) 工具链（.NET SDK 9.0.321 + MegaDot 4.5.1-m.14 → .tools\）
+# 1) 工具链（.NET SDK 9.0.321 + MegaDot 4.5.1-m.14 + GDRE 2.7.4 → .tools\）
 .\scripts\setup-toolchain.ps1
+.\scripts\setup-gdre.ps1
 
 # 2) BaseLib（放进游戏的 mods 目录）
 .\scripts\install-baselib.ps1
@@ -26,6 +27,7 @@
 .\scripts\build.ps1      # 只编译 C#
 .\scripts\publish.ps1    # 编译 + 打包 pck + 复制到 mods 目录
 .\scripts\verify.ps1     # 上面两个 + 扫日志
+.\scripts\verify-tools.ps1   # 工具链自检（-Full 会做一次 pck 导出 + GDRE 读回）
 ```
 
 游戏内 `Settings → Mod Settings` 应看到 `SlardarMod` 且未标红；按 `~` 打开 dev console。
@@ -37,7 +39,7 @@ SlardarMod/     模板工程（源码 / 本地化 / 图片）
 design/         规格源：cards.csv / relics.csv / potions.csv / art-manifest.csv
 docs/           事实基线、Git 规范、运行手册、兼容性矩阵
 scripts/        工具链、下载器、构建发布、占位图生成
-.tools/         ★ 本地工具链（SDK/MegaDot），gitignore
+.tools/         ★ 本地工具链（SDK / MegaDot / GDRE），gitignore
 assets_local/   ★ Dota2/AI 素材放这里，永不入库
 ```
 
