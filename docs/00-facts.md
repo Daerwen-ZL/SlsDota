@@ -83,6 +83,11 @@ Get-Url https://example.com/file.zip .tools\file.zip
   `dependencies:[{id,min_version}]` `affects_gameplay` `extra_dlls` `extra_pcks`。
 - 关键 API：`ModHelper.AddModelToPool<TModel,TPool>`、`ModHelper.SubscribeForRunStateHooks/CombatStateHooks`、
   `ModHelper.OpenLink`、`ModHelper.GetGameVersion`、`ModStorage.For(id)`、`ModelDb.Card<T>()`。
+- 已用 `sts2.dll` 元数据逐条核实的签名（完整清单见 `docs/thirdparty-tutorial-notes.md` §2）：
+  `ModHelper.AddModelToPool` **两个重载都有**（`<TModel,TPool>()` 与 `(Type,Type)`）；
+  `AbstractModel.AfterSideTurnStart(CombatSide, IReadOnlyList<…>)`、`AfterSideTurnEnd(PlayerChoiceContext, CombatSide, IEnumerable<Creature>)`；
+  `PowerCmd.Apply<T>(PlayerChoiceContext, Creature|IEnumerable<Creature>, decimal, Creature, CardModel, bool)`（**首参必为 ctx**）；
+  `CardModel(int, CardType, CardRarity, TargetType, bool)`；`CardSelectCmd.FromHand(ctx, Player, CardSelectorPrefs, Func<CardModel,bool>, AbstractModel)`。
 - Hook 面（约 130 个）：`Hook.ModifyDamage`、`ModifyAttackHitCount`、`ModifyCardPlayCount`、`AfterCardPlayed`、
   `ShouldAllowTargeting`、`ShouldDie`、`BeforePreventingDeath`、`AfterSummon`、`AfterPowerAmountChanged`…
 - 规则（Workshop 线）：仅 C#/GDScript；禁原生/P-Invoke；禁运行时 `Assembly.LoadFrom` /
@@ -94,11 +99,30 @@ Get-Url https://example.com/file.zip .tools\file.zip
 - 文本：`res://localization/<eng|zhs>/<表>.json`，键为 `<MODEL_ID>.<field>`（如 `ABRASIVE.description`），
   支持 `{Damage:diff()}`、`{Energy:energyIcons()}`、`[gold]…[/gold]`、`{X:plural:one|many}`。
   zhs 与 eng 表齐全（zhs 47 个文件）。
-- 卡图：`images/card_portraits/big/<snake_case>.png`（1000×760；全画幅 606×852）。
-- 遗物：`images/relics/<name>.png`（94×94）+ `<name>_outline.png` + `images/relics/big/<name>.png`（256×256）。
-- 能力：`images/powers/<name>.png`（64×64）+ `images/powers/big/<name>.png`（256×256）。
-- 药水：`images/potions/<name>.png`（256×256）+ `images/potions/outline/<name>.png`。
-- Godot 4 要求图片旁有 `*.import` 侧车文件（**必须提交**），`.godot/` 缓存不提交。
+
+**路径分两套，别混**（2026-12-12 用 `scripts/extract-game-file.ps1 -List` 逐条实测 pck 目录索引）：
+
+| 素材 | 原版路径（pck 内实际存在） | 本 mod 工程路径（`SlardarMod/SlardarMod/…`） |
+|---|---|---|
+| 卡图大图 | `images/packed/card_portraits/<pool>/<snake>.png` | `images/card_portraits/<snake>.png` + `images/card_portraits/big/<snake>.png` |
+| 卡图小图 | `images/atlases/card_atlas.sprites/<pool>/<snake>.tres` | 无（未用 atlas 路线） |
+| 遗物 | `images/relics/<snake>.png`（**没有 `images/relics/big/`**） | `images/relics/<snake>.png` + `images/relics/big/<snake>.png` |
+| 遗物小图标 | `images/atlases/relic_atlas.sprites/<snake>.tres`、`relic_outline_atlas.sprites/` | 无 |
+| 能力 | `images/powers/<snake>.png`（无 `big/`） | `images/powers/<snake>.png` + `images/powers/big/<snake>.png` |
+| 药水 | `images/potions/large/<snake>.png`（**没有 `images/potions/outline/`**） | `images/potions/<snake>.png` + `images/potions/outline/<snake>.png` |
+| 药水小图标 | `images/atlases/potion_atlas.sprites/`、`potion_outline_atlas.sprites/` | 无 |
+| 附魔 | `images/enchantments/<snake>.png` | 同名 |
+| 事件背景 | `images/events/<snake>.png`（原版 3440×1613） | 同名 |
+| 先古之民 | `images/packed/map/ancients/ancient_node_<snake>.png`（+`_outline`）、`images/ui/run_history/<snake>.png`（+`_outline`）、`scenes/events/background_scenes/<snake>.tscn` | 同名 |
+| 角色 | `images/ui/top_panel/character_icon_<snake>.png`（+`_outline`）、`images/packed/character_select/char_select_<snake>.png`（+`_locked`）、`images/packed/map/icons/map_marker_<snake>.png`、`images/ui/hands/multiplayer_hand_<snake>_{point,rock,paper,scissors}.png`、`scenes/creature_visuals/`、`scenes/ui/character_icons/`、`scenes/combat/energy_counters/`、`materials/cards/frames/<名>_mat.tres`、`materials/transitions/<snake>_transition_mat.tres` | 见 `design/art-manifest.csv` |
+| 敌怪 | `scenes/creature_visuals/<snake>.tscn`、`scenes/encounters/<snake>.tscn` | 同名 |
+
+- 贴图格式：**pck 里没有裸 PNG**。每张贴图是 `*.png.import`（remap）+
+  `.godot/imported/<name>.png-<md5>.ctex`（真实像素）。往 pck 里塞 PNG 不等于游戏能读到。
+- 侧车文件：源码树里**不需要也不存在** `.import`（`.gitignore` 也不该放开）；构建出的
+  `SlardarMod.pck` 内两者齐全，说明由打包环节生成。`.godot/` 缓存不入库这条不变。
+- 尺寸（94×94 / 64×64 / 256×256 / 1000×760）来自旧笔记，**未按像素复核**，以 `design/art-manifest.csv` 为准。
+- `res://` 前缀在 pck 内不带；本表路径均相对 `res://`。
 
 ## 7. 待办（未完成的环境项）
 
