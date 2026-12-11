@@ -24,7 +24,7 @@ git config core.longpaths true           # Windows 路径上限
 | 提交编码 | `i18n.commitEncoding=UTF-8` / `i18n.logOutputEncoding=UTF-8`（中文提交信息不乱码） |
 | 文件名编码 | `core.quotePath=false`（中文路径正常显示） |
 | 凭据助手 | `credential.helper=manager`（Git Credential Manager） |
-| 远端 | `origin` → GitHub（HTTPS） |
+| 远端 | `origin` → `https://github.com/Daerwen-ZL/SlsDota.git`（HTTPS，已在用） |
 
 **密码/令牌怎么存**：不落盘到任何仓库文件或 `.gitconfig`。首次 `git push` 时 GCM 会弹窗，
 选「用浏览器登录」走 GitHub OAuth，凭据由 Windows 凭据管理器**加密**保存。相关命令：
