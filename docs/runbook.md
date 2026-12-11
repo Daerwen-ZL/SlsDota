@@ -107,6 +107,28 @@ Get-Url https://megadot.megacrit.com/nuget/v3-flatcontainer/godot.net.sdk/4.5.1/
 
 当前已验证可用的 BaseLib 版本：**3.4.9**。升级后必须重跑 `verify.ps1`（EA 期它随游戏更新而变）。
 
+## 6.5 游戏内 UI 自动化（重要：注入方式有讲究）
+
+本机实测结论（2026-12-12）：
+
+| 方式 | 结果 |
+|---|---|
+| `SendInput` 绝对坐标点击（`scripts\click.ps1`） | ❌ 游戏完全收不到 |
+| `SendInput` 键盘（`scripts\keys.ps1`，含 `~` 开控制台） | ❌ 同样无效 |
+| **`PostMessage` 直发窗口消息（`scripts\click-post.ps1`）** | ✅ **可用**，已用它走完 选人 → 开始 → 进战斗 |
+| `scripts\screenshot.ps1` | ✅ 可用（会自动还原最小化窗口） |
+
+所以 UI 验收一律用这条链路：
+
+```powershell
+.\scripts\screenshot.ps1 -OutFile .tools\shots\a.png     # 先截图定位
+.\scripts\click-post.ps1 -FractionX 0.478 -FractionY 0.681   # 按比例点击（与截图同一坐标系）
+.\scripts\screenshot.ps1 -OutFile .tools\shots\b.png     # 再看结果
+```
+
+注意：窗口必须**未最小化**——两个脚本都会自动 `ShowWindow(SW_RESTORE)`；
+若返回 `160x28` 或 `-32000` 坐标，说明还原失败，先手动把窗口调出来。
+
 ## 7. 调试器（可选）
 
 1. 游戏目录放 `steam_appid.txt`（内容 `2868840`），可脱离 Steam 启动；

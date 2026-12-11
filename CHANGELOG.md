@@ -22,6 +22,16 @@
 - **BaseLibCompatibilityHelper 缺失**导致 BaseLib 无法加载（详见 `docs/00-facts.md` §8.2）；
   Steam Workshop 订阅 BaseLib 可一次性解决
 
+## [0.1.0-m0] - 2026-12-12
+
+### Added
+- M0 环境链路打通并**实机验收通过**：BaseLibCompatibilityHelper + BaseLib + SlardarMod 三个 mod 全部加载
+- 角色 `The Slithereen`（内部 id `SlardarMod`）出现在选人界面，可开始新局并进入战斗
+- UI 自动化工具：`scripts/click-post.ps1`（PostMessage 点击，唯一可用的注入方式）、`scripts/keys.ps1`、窗口还原逻辑
+
+### Known issues
+- 起始牌组/遗物/血量仍是模板占位（铁甲战士的打击防御、燃烧之血、70 HP），Phase 2 替换为斯拉达的规格（80 HP、三叉戟碎片、守卫疾行/逆流重击）
+
 ## [0.1.0] - 待定
 
 ### Added

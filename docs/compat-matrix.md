@@ -5,7 +5,7 @@
 
 | 游戏版本 | 发布日期 | 引擎 | BaseLib | SlardarMod | 状态 | 备注 |
 |---|---|---|---|---|---|---|
-| v0.115.0 | 2026-12-10 | MegaDot 4.5.1-m.14 | 3.4.9 | v0.1.0 | 🚧 开发基线 | 缺 `BaseLibCompatibilityHelper`，mod 暂不能加载（见 00-facts §8.2） |
+| v0.115.0 | 2026-12-10 | MegaDot 4.5.1-m.14 | 3.4.9 | v0.1.0 | ✅ M0 通过 | 三 mod 全部加载；角色 The Slithereen 可选，可开局并进入战斗（见 CHANGELOG） |
 
 图例：✅ 正常 / ⚠️ 可用但有已知问题 / ❌ 不可用 / 🚧 开发中
 
@@ -31,5 +31,5 @@
 | NuGet 包 | 见 `project.assets.json` | nuget.org | `.tools\nuget-packages` |
 | BaseLib（编译期） | 3.4.9 | NuGet `Alchyr.Sts2.BaseLib` | 同上 |
 | BaseLib（运行期） | 3.4.9 | 同上 `Content/` | `<游戏>\mods\BaseLib` |
-| BaseLibCompatibilityHelper | — | GitHub release（当前不可达） | ❌ 缺失 |
+| BaseLibCompatibilityHelper | 1.0.0.0（release v3.4.9 附件） | 人工下载后安装 | `<游戏>\mods\BaseLibCompatibilityHelper` ✅ |
 | PckPacker | 0.1.1 | NuGet `BSchneppe.StS2.PckPacker` | 同上 |

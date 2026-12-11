@@ -184,7 +184,13 @@ Could not load file or assembly 'BaseLibCompatibilityHelper, Version=1.0.0.0, ..
 - 官方只提供 GitHub release 资源（`BaseLibCompatibilityHelper.dll` / `.json` / `.zip`），当前不可达。
 - 曾放一个**只有清单的桩**让依赖排序通过，但它满足不了程序集加载，已删除以免与真正的 mod 冲突。
 
-**解锁方式（任选其一）**：
+> ✅ **已解决（2026-12-12 02:45）**：人工从 release 下载 BaseLibCompatibilityHelper.dll（5 KB，
+> 程序集 BaseLibCompatibilityHelper 1.0.0.0）+ .json，放进
+> `mods\BaseLibCompatibilityHelper\` 后，游戏日志三行全部成功：
+> `Finished mod initialization for 'BaseLib Compatibility Helper' / 'BaseLib' / 'Slardar — 深渊守卫'`。
+> 实测**自建替身并非必需**，真实文件已验证可用。
+
+**当初的解锁方式（存档备查）**：
 1. **Steam Workshop 订阅 BaseLib**（推荐，一次点击）：
    `https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127`
    Workshop 版本会连同 CompatibilityHelper 一起落到

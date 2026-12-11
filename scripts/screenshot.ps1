@@ -38,6 +38,8 @@ namespace Dsh {
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+        [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
+        public const int SW_RESTORE = 9;
     }
 }
 '@
@@ -51,6 +53,13 @@ else {
     $proc = Get-Process -Name $ProcessName -ErrorAction SilentlyContinue |
         Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
     if (-not $proc) { throw "no $ProcessName window found (is the game running?)" }
+
+    # 游戏窗口可能被最小化（此时 GetWindowRect 会返回 -32000/160x28），先还原再取框
+    if ([Dsh.Win32]::IsIconic($proc.MainWindowHandle)) {
+        [void][Dsh.Win32]::ShowWindow($proc.MainWindowHandle, [Dsh.Win32]::SW_RESTORE)
+        Start-Sleep -Milliseconds 600
+        $proc.Refresh()
+    }
 
     $rect = New-Object Dsh.RECT
     [void][Dsh.Win32]::GetWindowRect($proc.MainWindowHandle, [ref]$rect)
