@@ -147,6 +147,29 @@ Get-Url https://example.com/file.zip .tools\file.zip
 它只以 **release 附件**形式存在（`BaseLibCompatibilityHelper.dll` / `.json` / `.zip`），
 因此无法通过「从源码编译」绕开——只能在拿到文件后安装，或在本地自建同标识的替身程序集（见 §8.2 方案 4）。
 
+### 8.1.2 helper 的引用面（用元数据解析实测，2026-12-12）
+
+用 `System.Reflection.Metadata` 扫 `BaseLib.dll`，对 helper 的依赖**只有**：
+
+```
+AssemblyRef : BaseLibCompatibilityHelper 1.0.0.0
+TypeRef     : BaseLibCompatibilityHelper.BaseLibCompatibilityHelperCode.Intermediary.SelectButtonDelegateIntermediary
+MemberRef   : .ctor   sig = 200001  ->  instance ()      # 无参数实例构造函数
+（没有其它方法/字段/属性的引用，也没有嵌套类型）
+```
+
+含义：helper 是个**极小的转发垫片**；BaseLib 只是 `new` 一个无参对象，之后**不直接调用它的任何成员**
+（实例很可能被当作 `object` 传递，或由反射按类型名处理）。
+这也意味着自建替身只需满足「同名程序集 + 同名类型 + 无参 public 构造函数」即可通过加载期检查，
+但**运行期行为是否正确无法从元数据推断**——若 BaseLib 依赖该对象内部的真实逻辑，替身仍有风险。
+
+扫描器源码在 `.tools/refscan`（gitignore，不进仓库），可重复运行：
+
+```powershell
+. .\scripts\_env.ps1; Assert-Dotnet
+& $DotnetExe run --project .tools\refscan -- '<path>\BaseLib.dll' 'BaseLibCompatibilityHelper'
+```
+
 ### 8.2 阻塞项：BaseLibCompatibilityHelper
 
 `BaseLib.dll` 3.4.9 加载时会反射自身全部类型，其中引用了程序集
