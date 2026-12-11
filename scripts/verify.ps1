@@ -47,8 +47,25 @@ $logTime = (Get-Item $GameLog).LastWriteTime
 Write-Host "[verify] log: $GameLog (last write $logTime)"
 
 $tail = Get-Content $GameLog -Tail $LogTailLines
+
+# 已知引擎级噪声：与本 mod 无关，且每次启动都会出现。若不过滤，门禁永远为红，
+# 久而久之就会被忽略——那比没有门禁更糟。新增噪声请附上"为什么无害"的注释。
+$noisePatterns = @(
+    'Sentry'                                   # 崩溃上报初始化
+    'Shader|shader'                            # 关闭时的 shader 泄漏统计
+    'FMOD'                                     # 音频事件参数缺失
+    'vulkan|D3D12|Vulkan'                      # 渲染后端提示
+    'Invalid Task ID'                          # Godot 任务系统噪声，无 mod 时同样出现
+    'ObjectDB instances leaked|still in use at exit'   # 退出时的资源统计
+    'RID allocations|were never freed|RIDs of type'    # 退出时的 RID 统计
+    'TextServerAdvanced'                       # 字体对象退出统计
+)
+
 $bad = $tail | Select-String -Pattern 'ERROR|Unhandled exception|System\.\w+Exception' |
-    Where-Object { $_.Line -notmatch 'Sentry|Shader|FMOD|vulkan|D3D12' }
+    Where-Object {
+        $line = $_.Line
+        -not ($noisePatterns | Where-Object { $line -match $_ })
+    }
 
 if ($bad) {
     Write-Host ''
