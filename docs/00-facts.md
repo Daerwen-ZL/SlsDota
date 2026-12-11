@@ -119,8 +119,11 @@ Get-Url https://example.com/file.zip .tools\file.zip
 
 - 贴图格式：**pck 里没有裸 PNG**。每张贴图是 `*.png.import`（remap）+
   `.godot/imported/<name>.png-<md5>.ctex`（真实像素）。往 pck 里塞 PNG 不等于游戏能读到。
-- 侧车文件：源码树里**不需要也不存在** `.import`（`.gitignore` 也不该放开）；构建出的
-  `SlardarMod.pck` 内两者齐全，说明由打包环节生成。`.godot/` 缓存不入库这条不变。
+- 侧车文件（两条流程，别混）：
+  - **当前仓库（PckPacker）**：源码树里不需要 `.import` 也能打出完整 pck（打包环节生成 `.import` + ctex）。
+  - **MegaDot/Godot 编辑器流程**：打开工程会生成 `*.import` 与 `*.uid`，它们承载导入设置，
+    按 `.gitignore` §「Godot」注释的约定应入库。2026-12-12 03:24 曾有一次编辑器导入，落下 16 个 `.import` + 10 个 `.uid`。
+  - 两种流程不要对同一批素材混用；`.godot/` 缓存一律不入库。
 - 尺寸（94×94 / 64×64 / 256×256 / 1000×760）来自旧笔记，**未按像素复核**，以 `design/art-manifest.csv` 为准。
 - `res://` 前缀在 pck 内不带；本表路径均相对 `res://`。
 

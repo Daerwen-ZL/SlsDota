@@ -213,7 +213,7 @@
 | 10 | ~~`EnchantmentModel.RecalculateValues` 可能改名~~ | **存在**：`RecalculateValues() -> void` | 第一版结论有误，已改（**A**） |
 
 > 结论：**教程的「概念模型」（Model 树、Hook 覆写、池注册、动态变量、本地化键、atlas 两层贴图）至今成立；
-> 具体签名以 `sts2.xml` 为准，不要照抄代码。**
+> 具体签名以 `.tools/apidump` 的元数据导出为准（次要来源 `sts2.xml`），不要照抄教程代码。**
 
 ---
 
@@ -229,7 +229,7 @@
 | 卡图 | `images/card_portraits/big/<snake>.png` | **`images/card_portraits/` 整个目录不存在**；原版在 `images/packed/card_portraits/<pool>/<snake>.png` | 旧说法把 **mod 工程侧路径**当成了原版路径（`SlardarMod/SlardarMod/images/card_portraits/card.png`） |
 | 遗物图 | `images/relics/<name>.png`（94×94）+ `images/relics/big/<name>.png`（256×256） | `images/relics/<name>.png` 存在；**`images/relics/big/` 不存在** | 原版大图 = `images/relics/<name>.png`，小图标走 atlas（与教程一致） |
 | 药水图 | `images/potions/<name>.png` + `images/potions/outline/<name>.png` | 只有 `images/potions/large/<name>.png`、`images/potions/potion_pop_up/`、`images/potions/missing_potion.png`；**无 `outline/`** | 原版是 `large/`，`outline/` 属 mod 侧约定 |
-| 侧车文件 | 「Godot 4 要求图片旁有 `*.import`（**必须提交**）」 | 源码树里**没有**任何 `.import`，而构建出的 `SlardarMod.pck` 内既有 `*.png.import` 也有 `.godot/imported/*.ctex` | 侧车由打包环节生成，**不需要手工提交** |
+| 侧车文件 | 「Godot 4 要求图片旁有 `*.import`（**必须提交**）」 | 源码树里**没有**任何 `.import`，而构建出的 `SlardarMod.pck` 内既有 `*.png.import` 也有 `.godot/imported/*.ctex` | 分流程：PckPacker 流程不需要手工提交（打包时生成）；MegaDot 编辑器流程会生成 `*.import`/`*.uid` 且应入库 |
 | 贴图格式 | （未记） | 本体 pck **不含裸 PNG**，只有 `*.png.import` + `.godot/imported/<name>.png-<md5>.ctex` | 新增贴图必须经导入（生成 ctex）；「往 pck 里塞 PNG」不等于可用 |
 | 能力图 | `images/powers/<name>.png` + `images/powers/big/` | `images/powers/<name>.png` 存在，`images/powers/big/` 不存在 | 同上，`big/` 是 mod 侧约定 |
 | 档案路径 | `res://localization/<lang>/<表>.json` | 未复核 | 与教程的 `res://<mod_id>/localization/…` 可能是「本体 vs mod」两套；仍待验证 |
