@@ -1,0 +1,47 @@
+# ─────────── 构建与发布产物（由 scripts/publish.ps1 生成，永不入库）───────────
+bin/
+obj/
+dist/
+*.dll
+*.pck
+*.pdb
+*.user
+
+# ─────────── Godot：.godot/ 是生成缓存；*.import 必须提交（含导入设置）───────────
+.godot/
+*.tmp
+
+# ─────────── IDE / 本机配置 ───────────
+.vs/
+.idea/
+*.DotSettings.user
+steam_appid.txt
+mod_id.txt
+uploaded_content.txt
+
+# ─────────── 工具链（SDK/MegaDot，装在仓库内便于自包含；可重下）───────────
+.tools/
+
+# ─────────── 工具链下载与安装包（体积大，可重下）───────────
+_installers/cache/
+_installers/tmp/
+_installers/*.exe
+_installers/*.msi
+_installers/*.zip
+_installers/*.log
+_installers/node-out.txt
+_installers/node-err.txt
+
+# 环境准备阶段留下的安装包与日志（scripts 保留，二进制不入库）
+installers/*.exe
+installers/*.msi
+installers/logs/
+
+# ─────────── 版权隔离：Dota 2 / Valve 素材与 AI 草稿永不入库 ───────────
+# 见 docs/git-workflow.md §2 与 docs/art-pipeline.md
+assets_local/
+
+# ─────────── 系统噪音 ───────────
+Thumbs.db
+.DS_Store
+*.bak

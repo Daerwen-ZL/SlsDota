@@ -1,0 +1,13 @@
+path,width,height,kind,status,notes
+images/card_portraits/big/card.png,1000,760,card,placeholder,模板默认卡图；所有未单独出图的牌共用
+images/char_select_slardar.png,512,512,character,placeholder,选人界面立绘；模板生成后按实际路径修正
+images/character/slardar_combat.png,256,256,character,placeholder,战斗立绘占位；K3 结论决定是否复用现有 Spine
+images/relics/trident_shard.png,94,94,relic,placeholder,起始遗物
+images/relics/trident_shard_outline.png,94,94,relic,placeholder,遗物描边
+images/relics/big/trident_shard.png,256,256,relic,placeholder,遗物大图
+images/powers/armor_break_power.png,64,64,power,placeholder,破甲图标
+images/powers/big/armor_break_power.png,256,256,power,placeholder,破甲大图标
+images/powers/sprint_power.png,64,64,power,placeholder,疾行图标
+images/powers/big/sprint_power.png,256,256,power,placeholder,疾行大图标
+images/potions/brine_flask.png,256,256,potion,placeholder,药水
+images/potions/outline/brine_flask.png,256,256,potion,placeholder,药水描边

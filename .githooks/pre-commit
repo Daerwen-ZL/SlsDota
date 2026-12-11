@@ -1,0 +1,83 @@
+#!/bin/sh
+# .githooks/pre-commit — 提交前门禁（快，< 3 秒）
+#
+# 启用：git config core.hooksPath .githooks
+#
+# 目的：把"合规红线"和"仓库卫生"变成机器可执行的规则，而不是靠人记。
+#   1) 版权隔离   —— assets_local/ 永不入库
+#   2) 构建产物   —— dll/pck/exe/so/dylib/pdb 不入库（由构建生成）
+#   3) 体积       —— 单文件 > 20 MB 拒绝（防止误提交 pck / 素材）
+#   4) 规格源     —— design/*.csv 每行列数与表头一致（防 AI 写坏规格）
+#   5) 合规红线   —— 源码中禁止运行时加载程序集/资源包、禁 P/Invoke、禁外部进程
+
+set -u
+
+fail() {
+    printf '\n[pre-commit] 拒绝提交: %s\n' "$1" >&2
+    exit 1
+}
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$staged" ] && exit 0
+
+# ── 1) 版权隔离 ─────────────────────────────────────────────────────────────
+bad_paths=$(printf '%s\n' "$staged" | grep -E '^assets_local/' || true)
+if [ -n "$bad_paths" ]; then
+    printf '%s\n' "$bad_paths" >&2
+    fail "assets_local/ 下是 Dota2/Valve 素材或 AI 草稿，禁止入库（见 docs/git-workflow.md §2）"
+fi
+
+# ── 2) 构建产物 ─────────────────────────────────────────────────────────────
+bad_bin=$(printf '%s\n' "$staged" | grep -Ei '\.(dll|pck|exe|so|dylib|pdb|ctex)$' || true)
+if [ -n "$bad_bin" ]; then
+    printf '%s\n' "$bad_bin" >&2
+    fail "二进制构建产物不入库；请由 scripts/publish.ps1 生成"
+fi
+
+# ── 3) 单文件体积 ───────────────────────────────────────────────────────────
+max_bytes=$((20 * 1024 * 1024))
+for f in $staged; do
+    size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+    if [ "$size" -gt "$max_bytes" ]; then
+        fail "$f 体积 $((size / 1024 / 1024)) MB 超过 20 MB 上限"
+    fi
+done
+
+# ── 4) 规格源列数 ───────────────────────────────────────────────────────────
+for f in $staged; do
+    case "$f" in
+        design/*.csv)
+            header_commas=$(head -n 1 "$f" | tr -cd ',' | wc -c)
+            awk -v want="$((header_commas + 1))" -v f="$f" '
+                NR == 1 { next }
+                NF == 0  { next }
+                {
+                    n = gsub(/,/, ",", $0) + 1
+                    if (n != want) {
+                        printf "%s:%d 列数 %d != 表头 %d\n", f, NR, n, want > "/dev/stderr"
+                        bad = 1
+                    }
+                }
+                END { exit bad ? 1 : 0 }
+            ' "$f" || fail "$f 列数与表头不一致（字段内请用中文分号，别用英文逗号）"
+            ;;
+    esac
+done
+
+# ── 5) 合规红线（Mod 审核规则）──────────────────────────────────────────────
+for f in $staged; do
+    case "$f" in
+        *.cs)
+            hits=$(git show ":$f" | grep -nE \
+                'Assembly\.LoadFrom|Assembly\.Load *\(|LoadResourcePack|DynamicMethod|DllImport|NativeLibrary|Process\.Start|ProcessStartInfo' \
+                || true)
+            if [ -n "$hits" ]; then
+                printf '%s\n' "$hits" >&2
+                fail "$f 触碰 Workshop 审核红线（运行时加载/原生调用/外部进程）。改用 manifest 的 extra_dlls/extra_pcks"
+            fi
+            ;;
+    esac
+done
+
+printf '[pre-commit] ok (%s files)\n' "$(printf '%s\n' "$staged" | wc -l | tr -d ' ')"
+exit 0

@@ -1,0 +1,18 @@
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 提交信息模板（git config commit.template .gitmessage）
+#
+#   <type>(<scope>): <一句话总结>
+#
+#   type : feat | fix | docs | refactor | test | chore | balance
+#   scope: cards | mech | relics | potions | loc | hud | build | docs | api
+#
+#   证据式提交：没有"验证"和"日志"两节的提交不允许进 main。
+# ─────────────────────────────────────────────────────────────────────────────
+# <type>(<scope>): <summary>
+#
+# 规格: design/cards.csv#<Id>（或 design/relics.csv#<Id>）
+# 验证: <dev console 命令> → <观察到的结果>
+# 日志: %APPDATA%\SlayTheSpire2\logs\godot.log <关键行 / 无 ERROR>
+# 影响: <牌池 / 存档结构 / 多人兼容 / 无>
+#

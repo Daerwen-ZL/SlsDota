@@ -1,0 +1,10 @@
+id,class,zh,en,rarity,effect,upgrade_chain,status
+TRIDENT_SHARD,TridentShard,三叉戟碎片,Trident Shard,Starter,战斗开始时对所有敌人施加 2 层破甲,-,spec
+ABYSSAL_TRIDENT,AbyssalTrident,深渊三叉戟,Abyssal Trident,Ancient,战斗开始时施加 3 层破甲；每回合首次重击额外 +3 伤害,由三叉戟碎片经 Touch of Orobas 升级,spec
+CORAL_CARAPACE,CoralCarapace,珊瑚护甲,Coral Carapace,Common,战斗开始时获得 4 格挡,-,spec
+BRINE_CHARM,BrineCharm,咸水护符,Brine Charm,Shop,战斗开始时获得 1 层疾行,-,spec
+SWIFT_FIN,SwiftFin,疾行鳍,Swift Fin,Uncommon,每当你获得疾行时获得 2 格挡,-,spec
+DEEPSEA_EYE,DeepseaEye,深海之眼,Deepsea Eye,Uncommon,每回合首次施加破甲时额外 +1 层,-,spec
+TIDE_THRONE,TideThrone,潮汐王座,Tide Throne,Rare,破甲上限 +10,-,spec
+SUNDER_ECHO,SunderEcho,碎甲回响,Sunder Echo,Rare,敌人死亡时把其破甲层数施加给随机敌人,-,spec
+ABYSSAL_PACT,AbyssalPact,深渊契约,Abyssal Pact,Rare,每场战斗首次打出能力牌时获得 2 层疾行并抽 2 张牌,-,spec

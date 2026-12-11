@@ -1,0 +1,70 @@
+id,class,zh,en,cost,type,target,rarity,archetype,vars,effect,upgrade,status
+SLARDAR_STRIKE,SlardarStrike,打击,Strike,1,Attack,AnyEnemy,Basic,core,Damage=6,造成 {Damage} 伤害,伤害 +3,spec
+SLARDAR_DEFEND,SlardarDefend,防御,Defend,1,Skill,Self,Basic,core,Block=5,获得 {Block} 格挡,格挡 +3,spec
+GUARDIAN_SPRINT,GuardianSprint,守卫疾行,Guardian Sprint,0,Skill,Self,Basic,sprint,Sprint=2,获得 {Sprint} 层疾行；抽 1 张牌,疾行 3 层,spec
+BACKWASH,Backwash,逆流重击,Backwash,1,Attack,AnyEnemy,Basic,break,Damage=5；ArmorBreak=2；Bash=3,造成 {Damage} 伤害；施加 {ArmorBreak} 破甲；重击 {Bash},伤害 8；破甲 3；重击 4,spec
+TRIDENT_THRUST,TridentThrust,三叉戟突刺,Trident Thrust,1,Attack,AnyEnemy,Common,break,Damage=7；ArmorBreak=1,造成 {Damage} 伤害；施加 {ArmorBreak} 破甲,伤害 10；破甲 2,spec
+REND,Rend,撕咬,Rend,0,Attack,AnyEnemy,Common,break,Damage=4,造成 {Damage} 伤害；若目标有破甲则抽 1 张牌,伤害 6,spec
+TIDAL_SLAM,TidalSlam,潮汐拍击,Tidal Slam,1,Attack,AllEnemies,Common,break,Damage=5,对所有敌人造成 {Damage} 伤害,伤害 7,spec
+CARAPACE,Carapace,甲壳,Carapace,1,Skill,Self,Common,guard,Block=8,获得 {Block} 格挡,格挡 11,spec
+DEEP_BREATH,DeepBreath,深海呼吸,Deep Breath,1,Skill,Self,Common,guard,Block=4；ArmorBreak=1,获得 {Block} 格挡；对随机敌人施加 {ArmorBreak} 破甲,格挡 6；破甲 2,spec
+BRACE,Brace,蓄势,Brace,1,Skill,Self,Common,guard,Block=6,获得 {Block} 格挡；抽 1 张牌,格挡 8,spec
+SLUICE,Sluice,冲刷,Sluice,1,Skill,AllEnemies,Common,break,ArmorBreak=2,对所有敌人施加 {ArmorBreak} 破甲,破甲 3,spec
+SHELL_SMASH,ShellSmash,硬壳撞击,Shell Smash,1,Attack,AnyEnemy,Common,guard,BlockRatio=0.5,造成等于你当前格挡一半的伤害,比例为 1 比 1,spec
+SPRINT_SLASH,SprintSlash,疾行斩,Sprint Slash,1,Attack,AnyEnemy,Common,sprint,Damage=6；Bonus=4,造成 {Damage} 伤害；若你有疾行则额外造成 {Bonus} 伤害,伤害 8；额外 5,spec
+BARBED_HIDE,BarbedHide,尖刺之皮,Barbed Hide,1,Power,Self,Common,guard,Thorns=3,获得 {Thorns} 荆棘,荆棘 5,spec
+UPSTREAM,Upstream,逆流而上,Upstream,0,Skill,Self,Common,sprint,Cards=2；HpLoss=1,抽 {Cards} 张牌；失去 {HpLoss} 生命,不再失去生命,spec
+CRUSH_WEIGHT,CrushWeight,重压,Crush Weight,2,Attack,AnyEnemy,Common,break,Damage=12；Bash=5,造成 {Damage} 伤害；重击 {Bash},伤害 15；重击 7,spec
+FOUL_SLUDGE,FoulSludge,恶臭淤泥,Foul Sludge,1,Skill,AnyEnemy,Common,break,Weak=1；ArmorBreak=2,施加 {Weak} 虚弱与 {ArmorBreak} 破甲,虚弱 2；破甲 3,spec
+TIDAL_OMEN,TidalOmen,海啸前兆,Tidal Omen,1,Power,Self,Common,break,Block=2,每当你施加破甲时获得 {Block} 格挡,格挡 3,spec
+WAVEBREAK,Wavebreak,破浪,Wavebreak,1,Attack,AnyEnemy,Common,sprint,Damage=5；Hits=2,造成 {Damage} 伤害 {Hits} 次,伤害 6 两次,spec
+GUARD_STANCE,GuardStance,守卫姿态,Guard Stance,1,Skill,Self,Common,guard,Block=7；Bonus=3,获得 {Block} 格挡；若你有疾行则额外获得 {Bonus} 格挡,格挡 9；额外 4,spec
+DIVE,Dive,深潜,Dive,1,Skill,Self,Common,guard,Block=5；Cards=1,获得 {Block} 格挡；抽 {Cards} 张牌,格挡 7,spec
+FISHBITE,Fishbite,鱼人撕咬,Fishbite,0,Attack,AnyEnemy,Common,break,Damage=3；ArmorBreak=1,造成 {Damage} 伤害；施加 {ArmorBreak} 破甲,伤害 4；破甲 2,spec
+AWAKEN,Awaken,力量觉醒,Awaken,1,Power,Self,Common,core,Strength=2,获得 {Strength} 力量,力量 3,spec
+BRINE_SPIT,BrineSpit,咸水喷吐,Brine Spit,1,Skill,AllEnemies,Common,break,ArmorBreak=1；Cards=1,对所有敌人施加 {ArmorBreak} 破甲；抽 {Cards} 张牌,破甲 2；抽 2 张牌,spec
+ABYSSAL_CLEAVE,AbyssalCleave,深渊裂击,Abyssal Cleave,2,Attack,AnyEnemy,Uncommon,break,Damage=14,造成 {Damage} 伤害；目标每有 1 层破甲此伤害 +1,基础伤害 18,spec
+FRENZIED_SPRINT,FrenziedSprint,狂潮疾行,Frenzied Sprint,1,Skill,Self,Uncommon,sprint,Sprint=4；Cards=2,获得 {Sprint} 层疾行；抽 {Cards} 张牌,疾行 5 层,spec
+ARMOR_BREAKER,ArmorBreaker,碎甲者,Armor Breaker,1,Attack,AnyEnemy,Uncommon,break,Damage=8,造成 {Damage} 伤害；施加等于目标格挡一半的破甲,伤害 12,spec
+TIDAL_BARRAGE,TidalBarrage,群潮重击,Tidal Barrage,2,Attack,AllEnemies,Uncommon,break,Damage=8；ArmorBreak=2；Bash=4,对所有敌人造成 {Damage} 伤害与 {ArmorBreak} 破甲；重击 {Bash},伤害 10；破甲 3；重击 5,spec
+DEEP_CHILL,DeepChill,深寒之潮,Deep Chill,1,Skill,AllEnemies,Uncommon,guard,Weak=1；ArmorBreak=1,对所有敌人施加 {Weak} 虚弱与 {ArmorBreak} 破甲,虚弱 2；破甲 2,spec
+RIPOSTE_TIDE,RiposteTide,逆流反击,Riposte Tide,1,Power,Self,Uncommon,guard,Damage=2；ArmorBreak=1,你每次受到攻击时对攻击者造成 {Damage} 伤害并施加 {ArmorBreak} 破甲,伤害 3；破甲 2,spec
+CARAPACE_RAM,CarapaceRam,甲壳冲撞,Carapace Ram,2,Attack,AnyEnemy,Uncommon,guard,Ratio=1,造成等于你当前格挡的伤害然后失去全部格挡,比例为 1.5 倍,spec
+TIDE_WRATH,TideWrath,潮汐之怒,Tide Wrath,1,Power,Self,Uncommon,break,ArmorBreak=2,每回合首次施加破甲时额外 {ArmorBreak} 层,额外 3 层,spec
+ABYSSAL_GRIP,AbyssalGrip,深渊之握,Abyssal Grip,1,Skill,AnyEnemy,Uncommon,break,ArmorBreak=5,施加 {ArmorBreak} 破甲；你下一张攻击牌费用 -1,破甲 7,spec
+SPRINT_FRENZY,SprintFrenzy,疾行狂乱,Sprint Frenzy,2,Power,Self,Uncommon,sprint,Draws=1,每当你获得疾行时抽 {Draws} 张牌（每回合 1 次）,每回合 2 次,spec
+GUARDIAN_STORM,GuardianStorm,守卫风暴,Guardian Storm,3,Power,Self,Rare,guard,Sprint=2；Block=2,每回合开始时获得 {Sprint} 层疾行与 {Block} 格挡,疾行 3；格挡 3,spec
+ABYSSAL_BURST,AbyssalBurst,深渊爆发,Abyssal Burst,3,Attack,AnyEnemy,Rare,break,Damage=25；Threshold=10,造成 {Damage} 伤害；若目标破甲不少于 {Threshold} 层则伤害翻倍,基础伤害 32,spec
+AMPLIFY_DAMAGE,AmplifyDamage,不谐之伤,Amplify Damage,2,Skill,AllEnemies,Rare,break,ArmorBreak=10,对所有敌人施加 {ArmorBreak} 破甲；本回合敌人无法获得格挡,破甲 15,spec
+TIDE_LORD,TideLord,潮汐领主,Tide Lord,2,Power,Self,Rare,break,Cap=15,破甲上限 +{Cap}；你施加破甲时抽 1 张牌（每回合 1 次）,上限 +20,spec
+TIDAL_REBIRTH,TidalRebirth,逆流重生,Tidal Rebirth,2,Power,Self,Rare,guard,HealPct=50,你死亡时复活并回复 {HealPct}% 生命（每场战斗 1 次）,每场战斗 2 次,spec
+DEEP_BOUNTY,DeepBounty,深海恩赐,Deep Bounty,2,Skill,Self,Rare,sprint,Sprint=3；Block=15；Cards=3；HpLoss=5,获得 {Sprint} 层疾行 {Block} 格挡并抽 {Cards} 张牌；失去 {HpLoss} 生命,疾行 4；格挡 20,spec
+TRIDENT_FURY,TridentFury,三叉戟之怒,Trident Fury,2,Attack,AnyEnemy,Rare,break,Damage=6；Hits=4；ArmorBreak=1,造成 {Damage} 伤害 {Hits} 次；每次命中施加 {ArmorBreak} 破甲,伤害 8 五次,spec
+ABYSSAL_DEVOUR,AbyssalDevour,深渊吞噬,Abyssal Devour,3,Attack,AnyEnemy,Rare,break,Damage=30；Strength=2,造成 {Damage} 伤害；若击杀则本局永久获得 {Strength} 力量,基础伤害 38,spec
+ABYSSAL_RIFT,AbyssalRift,深渊裂地,Abyssal Rift,1,Attack,AnyEnemy,Ancient,break,Damage=9；ArmorBreak=3；Bash=6,由逆流重击转化；造成 {Damage} 伤害；施加 {ArmorBreak} 破甲；重击 {Bash},不可升级,spec
+TIDAL_OVERLORD,TidalOverlord,群潮霸主,Tidal Overlord,2,Attack,AllEnemies,Ancient,break,Damage=12；ArmorBreak=3；Bash=6,由尘埃之书给予；对所有敌人造成 {Damage} 伤害与 {ArmorBreak} 破甲；重击 {Bash},不可升级,spec
+TOKEN_TIDE_SHARD,TideShard,潮汐碎片,Tide Shard,0,Attack,AnyEnemy,Token,break,Damage=3,造成 {Damage} 伤害；施加 1 破甲,伤害 5,design
+TOKEN_BRINE,Brine,咸水,Brine,0,Skill,Self,Token,guard,Block=4,获得 {Block} 格挡,格挡 6,design
+STATUS_WET_SLICK,WetSlick,湿滑,Wet Slick,0,Status,None,Status,core,None,无法打出；回合结束时若在手牌中则失去 1 生命,不可升级,design
+TBD_U01,TbdU01,,,0,,,Uncommon,unknown,,待设计：罕见 A 流派终结技,,design
+TBD_U02,TbdU02,,,0,,,Uncommon,unknown,,待设计：罕见 A 流派终结技,,design
+TBD_U03,TbdU03,,,0,,,Uncommon,unknown,,待设计：罕见 A 流派续航,,design
+TBD_U04,TbdU04,,,0,,,Uncommon,unknown,,待设计：罕见 A 流派加速,,design
+TBD_U05,TbdU05,,,0,,,Uncommon,unknown,,待设计：罕见 B 流派抽牌,,design
+TBD_U06,TbdU06,,,0,,,Uncommon,unknown,,待设计：罕见 B 流派能量,,design
+TBD_U07,TbdU07,,,0,,,Uncommon,unknown,,待设计：罕见 B 流派风险收益,,design
+TBD_U08,TbdU08,,,0,,,Uncommon,unknown,,待设计：罕见 B 流派终结技,,design
+TBD_U09,TbdU09,,,0,,,Uncommon,unknown,,待设计：罕见 C 流派格挡,,design
+TBD_U10,TbdU10,,,0,,,Uncommon,unknown,,待设计：罕见 C 流派反击,,design
+TBD_U11,TbdU11,,,0,,,Uncommon,unknown,,待设计：罕见 C 流派荆棘,,design
+TBD_U12,TbdU12,,,0,,,Uncommon,unknown,,待设计：罕见 跨流派桥接,,design
+TBD_U13,TbdU13,,,0,,,Uncommon,unknown,,待设计：罕见 跨流派桥接,,design
+TBD_U14,TbdU14,,,0,,,Uncommon,unknown,,待设计：罕见 破甲工具,,design
+TBD_U15,TbdU15,,,0,,,Uncommon,unknown,,待设计：罕见 防御工具,,design
+TBD_R01,TbdR01,,,0,,,Rare,unknown,,待设计：稀有 A 流派终结技,,design
+TBD_R02,TbdR02,,,0,,,Rare,unknown,,待设计：稀有 A 流派终结技,,design
+TBD_R03,TbdR03,,,0,,,Rare,unknown,,待设计：稀有 B 流派引擎,,design
+TBD_R04,TbdR04,,,0,,,Rare,unknown,,待设计：稀有 B 流派终结技,,design
+TBD_R05,TbdR05,,,0,,,Rare,unknown,,待设计：稀有 C 流派引擎,,design
+TBD_R06,TbdR06,,,0,,,Rare,unknown,,待设计：稀有 C 流派终结技,,design
+TBD_R07,TbdR07,,,0,,,Rare,unknown,,待设计：稀有 跨流派奇观,,design
