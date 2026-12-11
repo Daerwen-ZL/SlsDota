@@ -41,6 +41,9 @@ installers/logs/
 # 见 docs/git-workflow.md §2 与 docs/art-pipeline.md
 assets_local/
 
+# 本机路径覆盖（各机器不同，不入库）
+local.props
+
 # ─────────── 系统噪音 ───────────
 Thumbs.db
 .DS_Store

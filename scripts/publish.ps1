@@ -1,16 +1,21 @@
-﻿# scripts/publish.ps1 — 编译 + 用 MegaDot 导出 pck + 复制到游戏 mods 目录。
+﻿# scripts/publish.ps1 — 构建 + 打包 pck + 部署到游戏 mods 目录。
 #
-# 文本 / 图片 / 场景等非代码改动必须走这个脚本，只 build 是不会生效的。
+# 链路：
+#   1) dotnet build            —— 产出 SlardarMod.dll；PckPacker 顺带产出 SlardarMod.pck
+#   2) 用 PowerShell 复制      —— 把 json / dll / pdb / pck 放进 <游戏>\mods\SlardarMod\
 #
-# Usage:
-#   .\scripts\publish.ps1
-#   .\scripts\publish.ps1 -Configuration Release
-#   .\scripts\publish.ps1 -SkipExport          # 仅复制现有产物（快速重装）
+# 为什么不用模板自带的 build 时复制、也不用 Godot 导出：
+#   * MSBuild 的 Copy 任务在本机受限环境下被拒绝，而 PowerShell 复制正常；
+#   * MegaDot 下载被限速到 ~12 KB/s（551 MB 需十余小时），
+#     而本 mod 的 pck 只含 JSON/PNG，用 BSchneppe.StS2.PckPacker 在构建时直接生成即可。
+#   详见 docs/00-facts.md。
+#
+# 改了文本/图片必须走本脚本（或至少重建），只 build 不会让游戏看到变化。
 
 [CmdletBinding()]
 param(
     [ValidateSet('Debug', 'Release')] [string] $Configuration = 'Debug',
-    [switch] $SkipExport
+    [switch] $NoCopy
 )
 
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
@@ -20,47 +25,39 @@ $ErrorActionPreference = 'Stop'
 Assert-Dotnet
 $csproj = Assert-Project
 
-# ── 1) 编译 ────────────────────────────────────────────────────────────────
+# ── 1) 构建（含 PckPacker 打包）────────────────────────────────────────────
 Write-Host "[publish] build ($Configuration)"
-& $DotnetExe build $csproj -c $Configuration -nologo
+& $DotnetExe build $csproj -c $Configuration -nologo -p:SkipCopyToMods=true
 if ($LASTEXITCODE -ne 0) { throw "dotnet build failed ($LASTEXITCODE)" }
 
-$dll = Get-ChildItem $ProjectDir -Recurse -Filter "$ModId.dll" -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $dll) { throw "built $ModId.dll not found" }
+$outDir = Join-Path (Join-Path $ProjectDir '.godot\mono\temp\bin') $Configuration
+$artifacts = @(
+    @{ Name = "$ModId.dll"; Required = $true },
+    @{ Name = "$ModId.json"; Required = $true; Source = $ManifestPath },
+    @{ Name = "$ModId.pdb"; Required = $false },
+    @{ Name = "$ModId.pck"; Required = $true }
+)
 
-# ── 2) 清单 ────────────────────────────────────────────────────────────────
-if (-not (Test-Path $ManifestPath)) { throw "manifest not found: $ManifestPath" }
-
-# ── 3) 导出 pck ───────────────────────────────────────────────────────────
+# ── 2) 部署 ───────────────────────────────────────────────────────────────
 New-Item -ItemType Directory -Force -Path $ModOutputDir | Out-Null
-$pckOut = Join-Path $ModOutputDir "$ModId.pck"
 
-if (-not $SkipExport) {
-    $godot = Get-GodotExe
-    $preset = Get-ExportPresetName
-    if (-not $preset) {
-        Write-Warning '未找到 export_presets.cfg 或其中没有 preset，跳过 pck 导出。'
-        Write-Warning '模板工程生成后请先确认 export_presets.cfg 存在；纯代码改动可加 -SkipExport。'
+foreach ($a in $artifacts) {
+    $src = if ($a.Source) { $a.Source } else { Join-Path $outDir $a.Name }
+    if (Test-Path $src) {
+        if (-not $NoCopy) { Copy-Item $src (Join-Path $ModOutputDir $a.Name) -Force }
+        Write-Host ("  ok   {0} ({1} KB)" -f $a.Name, [math]::Round((Get-Item $src).Length / 1KB, 1))
+    }
+    elseif ($a.Required) {
+        throw "missing artifact: $src"
     }
     else {
-        Write-Host "[publish] export pack (preset='$preset')"
-        & $godot --headless --path $ProjectDir --export-pack $preset $pckOut
-        if ($LASTEXITCODE -ne 0) { throw "godot --export-pack failed ($LASTEXITCODE)" }
-        if (-not (Test-Path $pckOut)) { throw "expected pck not produced: $pckOut" }
-        Write-Host "[publish] pck: $pckOut ($([math]::Round((Get-Item $pckOut).Length/1KB,1)) KB)"
+        Write-Host ("  skip {0} (optional)" -f $a.Name)
     }
 }
 
-# ── 4) 复制产物 ───────────────────────────────────────────────────────────
-Copy-Item $dll.FullName $ModOutputDir -Force
-Copy-Item $ManifestPath $ModOutputDir -Force
-
-# pdb 供调试器使用（可选，缺失不报错）
-$pdb = Get-ChildItem $ProjectDir -Recurse -Filter "$ModId.pdb" -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if ($pdb) { Copy-Item $pdb.FullName $ModOutputDir -Force }
-
 Write-Host "[publish] -> $ModOutputDir"
-Get-ChildItem $ModOutputDir | Select-Object Name, @{n = 'KB'; e = { [math]::Round($_.Length / 1KB, 1) } } | Format-Table -AutoSize
-Write-Host '[publish] ok — 游戏内 Settings → Mod Settings 检查是否标红'
+Get-ChildItem $ModOutputDir |
+    Select-Object Name, @{ n = 'KB'; e = { [math]::Round($_.Length / 1KB, 1) } }, LastWriteTime |
+    Format-Table -AutoSize
+
+Write-Host '[publish] ok — 游戏内 Settings -> Mod Settings 检查是否标红；改动需重启游戏生效'

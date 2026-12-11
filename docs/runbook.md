@@ -22,11 +22,13 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 2. **构建+发布**：
    ```powershell
    .\scripts\build.ps1        # 只编译 C#，最快，用于代码迭代
-   .\scripts\publish.ps1      # 编译 + Godot 打包 pck + 复制到 mods 目录（改了文本/图片必须用这个）
-   .\scripts\verify.ps1       # build + publish + 扫日志
+   .\scripts\publish.ps1      # 编译 + PckPacker 生成 pck + 复制到 mods 目录（改了文本/图片必须用这个）
+   .\scripts\verify.ps1       # publish + 扫日志
+   .\scripts\screenshot.ps1   # 截当前游戏窗口，用于核对 UI（.tools\shots）
    ```
    > 只改 `.cs` 时用 `build.ps1`；**任何文本/图片/场景改动都必须 `publish.ps1`**，
    > 否则游戏里看不到变化——这是新手最常犯的错。
+   > pck 由 `BSchneppe.StS2.PckPacker` 在构建时生成，**不需要安装 Godot**（原因见 00-facts §8.3）。
 3. **游戏内验证**：启动游戏 → `~` 或 `` ` `` 或 `*` 打开 dev console：
    - `help` 列命令，`help card` 查单条；
    - `card <ClassName>` 直接把牌加到手牌；
@@ -90,14 +92,20 @@ Get-Url https://megadot.megacrit.com/nuget/v3-flatcontainer/godot.net.sdk/4.5.1/
 
 ## 6. BaseLib
 
-两条路都可以：
+**首选**：从构建时已还原的 NuGet 包安装（离线、版本随 csproj 锁定）：
 
-- **Steam Workshop（推荐）**：订阅 `https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127`，
-  落到 `D:\Steam\steamapps\workshop\content\2868840\3737335127\BaseLib`。
-- **GitHub release（无需 Steam）**：`scripts\install-baselib.ps1` 会从 `Alchyr/BaseLib-StS2` 最新 release
-  下载 `BaseLib.dll` / `.pck` / `.json` 并放进 `mods\BaseLib\`。
+```powershell
+.\scripts\install-baselib.ps1          # 从 .tools\nuget-packages 复制到 mods\BaseLib
+.\scripts\install-baselib.ps1 -Check   # 只看状态
+```
 
-当前已验证最新版：**v3.4.9**。升级 BaseLib 后必须重跑 `verify.ps1`（EA 期它会随游戏更新而变）。
+**备选**：`-FromGitHub` 从 release 下载（当前网络不可用，见 00-facts §8.1）。
+
+> ⚠ **已知阻塞**：BaseLib 3.4.9 的 DLL 还依赖同 release 里的 `BaseLibCompatibilityHelper`
+> 程序集，NuGet 包不含它。缺它时 BaseLib 加载会抛 `ReflectionTypeLoadException`。
+> 最快解法是在 Steam Workshop 订阅 BaseLib（会连带 helper 一起装好），见 `docs/00-facts.md` §8.2。
+
+当前已验证可用的 BaseLib 版本：**3.4.9**。升级后必须重跑 `verify.ps1`（EA 期它随游戏更新而变）。
 
 ## 7. 调试器（可选）
 

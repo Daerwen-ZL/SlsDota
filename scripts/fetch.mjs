@@ -1,124 +1,201 @@
-// scripts/fetch.mjs — HTTPS downloader for this project.
+// scripts/fetch.mjs -- HTTPS downloader for this project.
 //
-// Why this exists: the sandboxed shell cannot use Windows Schannel
-// (curl/PowerShell/git fail with SEC_E_NO_CREDENTIALS), but Electron's
-// BoringSSL TLS stack works. We therefore run this script through
-// Electron-as-Node (ELECTRON_RUN_AS_NODE=1), which needs no extra install
-// and no elevation.
+// Why this exists: the sandboxed shell cannot use Windows Schannel TLS
+// (curl / PowerShell / git fail with SEC_E_NO_CREDENTIALS), but Node has its
+// own TLS stack with full egress. Every download in this repo goes through
+// this script, run by Node (see scripts/node.ps1).
+//
+// Design notes:
+//   * Silent on success. Windows PowerShell 5.1 promotes any native stderr
+//     output to a terminating error under ErrorActionPreference=Stop, so
+//     nothing is printed unless --verbose or a real failure occurs.
+//   * Retries with exponential backoff and Range-based resume, because some
+//     hosts (GitHub release assets in particular) reset mid-transfer.
+//   * Follows redirects (GitHub -> objects.githubusercontent.com).
 //
 // Usage:
-//   node fetch.mjs <url> <outfile>          # save to file (binary safe)
-//   node fetch.mjs <url>                    # print body to stdout
-//   node fetch.mjs <url> --status           # print "STATUS <code>" only
-//   node fetch.mjs <url> --head             # HEAD request, print headers
+//   node fetch.mjs <url> <outfile> [--retries N] [--verbose]
+//   node fetch.mjs <url>                  # body to stdout
+//   node fetch.mjs <url> --status         # prints "STATUS <code>"
+//   node fetch.mjs <url> --head           # prints status + headers
 //
-// Exit codes: 0 ok, 1 error, 2 bad args. Follows up to 10 redirects.
+// Exit codes: 0 ok, 1 error, 2 bad args.
 
-import { createWriteStream, mkdirSync } from 'node:fs';
+import { createWriteStream, existsSync, statSync, openSync, closeSync, truncateSync } from 'node:fs';
 import { dirname } from 'node:path';
 import https from 'node:https';
 import http from 'node:http';
+import { mkdirSync } from 'node:fs';
 
 const MAX_REDIRECTS = 10;
-const TIMEOUT_MS = 120_000;
+const IDLE_TIMEOUT_MS = 60_000;
 
 const argv = process.argv.slice(2);
-const url = argv[0];
-const out = argv[1] && !argv[1].startsWith('--') ? argv[1] : null;
-const mode = argv.includes('--status')
+const positional = argv.filter((a) => !a.startsWith('--'));
+const flags = argv.filter((a) => a.startsWith('--'));
+
+const url = positional[0];
+const out = positional[1] ?? null;
+const verbose = flags.includes('--verbose');
+const retriesFlag = flags.find((f) => f.startsWith('--retries='));
+const retries = retriesFlag ? Number(retriesFlag.split('=')[1]) : 4;
+
+const mode = flags.includes('--status')
   ? 'status'
-  : argv.includes('--head')
+  : flags.includes('--head')
     ? 'head'
     : out
       ? 'file'
       : 'stdout';
 
 if (!url || !/^https?:\/\//.test(url)) {
-  console.error('usage: node fetch.mjs <url> [outfile] [--status|--head]');
+  console.error('usage: node fetch.mjs <url> [outfile] [--retries=N] [--verbose]');
   process.exit(2);
 }
 
-function request(target, redirectsLeft) {
-  const lib = target.startsWith('https:') ? https : http;
-  const req = lib.get(
-    target,
-    {
-      headers: {
-        'user-agent': 'slardar-mod-build/1.0 (+local mod development)',
-        accept: '*/*',
-      },
-    },
-    (res) => {
+const log = (...a) => {
+  if (verbose) console.error(...a);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function once(target, { method = 'GET', startByte = 0, redirectsLeft = MAX_REDIRECTS, sink } = {}) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (v) => {
+      if (!settled) {
+        settled = true;
+        resolve(v);
+      }
+    };
+    const fail = (e) => {
+      if (!settled) {
+        settled = true;
+        reject(e);
+      }
+    };
+
+    const lib = target.startsWith('https:') ? https : http;
+    const headers = {
+      'user-agent': 'slardar-mod-build/1.0 (+local mod development)',
+      accept: '*/*',
+    };
+    if (startByte > 0) headers.range = `bytes=${startByte}-`;
+
+    const req = lib.request(target, { method, headers }, (res) => {
       const code = res.statusCode ?? 0;
 
       if (code >= 300 && code < 400 && res.headers.location) {
         res.resume();
-        if (redirectsLeft <= 0) {
-          console.error('ERR too many redirects');
-          process.exit(1);
-        }
+        if (redirectsLeft <= 0) return fail(new Error('too many redirects'));
         const next = new URL(res.headers.location, target).toString();
-        request(next, redirectsLeft - 1);
+        once(next, { method, startByte, redirectsLeft: redirectsLeft - 1, sink })
+          .then(resolve)
+          .catch(reject);
         return;
+      }
+
+      if (method === 'HEAD') {
+        res.resume();
+        return done({ code, headers: res.headers, bytes: 0 });
       }
 
       if (mode === 'status') {
         res.resume();
         console.log(`STATUS ${code}`);
-        process.exit(code >= 200 && code < 400 ? 0 : 1);
+        return done({ code, bytes: 0 });
       }
 
-      if (mode === 'head') {
-        console.log(`STATUS ${code}`);
-        for (const [k, v] of Object.entries(res.headers)) console.log(`${k}: ${v}`);
+      if (code !== 200 && code !== 206) {
         res.resume();
-        process.exit(0);
+        return fail(new Error(`http ${code} for ${target}`));
       }
 
-      if (code !== 200) {
-        res.resume();
-        console.error(`ERR http ${code} for ${target}`);
-        process.exit(1);
-      }
-
-      // Status goes to stderr so that stdout stays pure body content
-      // (callers pipe stdout into ConvertFrom-Json / files).
-      console.error(`STATUS ${code}`);
-
-      if (mode === 'file') {
-        mkdirSync(dirname(out), { recursive: true });
-        const file = createWriteStream(out);
-        let bytes = 0;
-        res.on('data', (c) => {
-          bytes += c.length;
-        });
-        res.pipe(file);
-        file.on('finish', () => {
-          file.close(() => {
-            console.error(`SAVED ${out} ${bytes} bytes`);
-            process.exit(0);
-          });
-        });
-        file.on('error', (e) => {
-          console.error(`ERR write ${e.message}`);
-          process.exit(1);
-        });
-      } else {
+      if (sink === 'stdout') {
         res.setEncoding('utf8');
         res.on('data', (c) => process.stdout.write(c));
-        res.on('end', () => process.exit(0));
+        res.on('end', () => done({ code, bytes: 0 }));
+        res.on('error', fail);
+        return;
       }
-    },
-  );
 
-  req.setTimeout(TIMEOUT_MS, () => {
-    req.destroy(new Error('timeout'));
-  });
+      mkdirSync(dirname(out), { recursive: true });
+      const append = code === 206;
+      const file = createWriteStream(out, { flags: append ? 'a' : 'w' });
+      let bytes = 0;
+      res.on('data', (c) => {
+        bytes += c.length;
+      });
+      res.pipe(file);
+      file.on('error', fail);
+      res.on('error', fail);
+      file.on('finish', () => {
+        file.close(() => done({ code, bytes }));
+      });
+    });
 
-  req.on('error', (e) => {
-    console.error(`ERR ${e.message}`);
-    process.exit(1);
+    req.setTimeout(IDLE_TIMEOUT_MS, () => req.destroy(new Error('idle timeout')));
+    req.on('error', fail);
+    if (method === 'HEAD') req.end();
   });
 }
 
-request(url, MAX_REDIRECTS);
+async function main() {
+  if (mode === 'head') {
+    const r = await once(url, { method: 'HEAD' });
+    console.log(`STATUS ${r.code}`);
+    for (const [k, v] of Object.entries(r.headers ?? {})) console.log(`${k}: ${v}`);
+    return 0;
+  }
+
+  if (mode === 'status') {
+    const r = await once(url);
+    return r.code >= 200 && r.code < 400 ? 0 : 1;
+  }
+
+  if (mode === 'stdout') {
+    await once(url, { sink: 'stdout' });
+    return 0;
+  }
+
+  // file mode: retry with resume
+  let attempt = 0;
+  for (;;) {
+    let start = 0;
+    if (existsSync(out)) start = statSync(out).size;
+
+    try {
+      log(`attempt ${attempt + 1}: ${url} (from byte ${start})`);
+      const r = await once(url, { startByte: start });
+      const total = existsSync(out) ? statSync(out).size : 0;
+      log(`done: ${total} bytes (status ${r.code})`);
+      return 0;
+    } catch (e) {
+      attempt++;
+      if (attempt > retries) {
+        console.error(`ERR ${e.message} (retries exhausted)`);
+        return 1;
+      }
+      const wait = Math.min(30_000, 1000 * Math.pow(2, attempt - 1));
+      console.error(`retry ${attempt}/${retries} in ${wait}ms: ${e.message}`);
+      await sleep(wait);
+
+      // A server that ignored Range would have appended a full body onto a
+      // partial file; drop back to a clean restart in that case.
+      if (existsSync(out) && start > 0) {
+        try {
+          const fd = openSync(out, 'r');
+          closeSync(fd);
+        } catch {
+          truncateSync(out, 0);
+        }
+      }
+    }
+  }
+}
+
+main()
+  .then((code) => process.exit(code))
+  .catch((e) => {
+    console.error(`ERR ${e.message}`);
+    process.exit(1);
+  });

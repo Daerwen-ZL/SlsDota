@@ -1,0 +1,15 @@
+<Project>
+    <!-- 本机覆盖（不入库）：在 SlardarMod/local.props 里设置 GodotPath / Sts2Path 等 -->
+    <Import Project="$(MSBuildThisFileDirectory)local.props" Condition="Exists('$(MSBuildThisFileDirectory)local.props')" />
+
+    <PropertyGroup>
+        <!-- MegaDot 4.5.1 mono，由 scripts/setup-toolchain.ps1 装进仓库的 .tools\。
+             路径用相对本文件的写法，换机器/换目录无需改；可用 local.props 覆盖。
+             注意：游戏不会加载比它自身更新版本引擎导出的 .pck，所以这里必须是 4.5.1。 -->
+        <GodotPath Condition="'$(GodotPath)' == ''">$(MSBuildThisFileDirectory)..\.tools\MegaDot\MegaDot.exe</GodotPath>
+
+        <!-- Sts2Path 一般由 Sts2PathDiscovery.props 自动发现（注册表 / Steam 库）；
+             发现不到时在 local.props 里显式指定，例如：
+                 <Sts2Path>D:/Steam/steamapps/common/Slay the Spire 2</Sts2Path> -->
+    </PropertyGroup>
+</Project>

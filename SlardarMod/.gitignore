@@ -1,0 +1,19 @@
+# ── Godot / 构建缓存 ──
+.godot/
+bin/
+obj/
+publish/
+packages/
+Properties/
+
+# ── IDE / 本机 ──
+.idea/
+.vs/
+.editorconfig
+*.user
+
+# ── 本机路径覆盖（GodotPath / Sts2Path 等），不入库 ──
+local.props
+
+# 注意：Directory.Build.props 必须入库——它保存 GodotPath 的相对路径，
+# 否则干净克隆后无法构建。各机器差异请写进 local.props（已被忽略）。

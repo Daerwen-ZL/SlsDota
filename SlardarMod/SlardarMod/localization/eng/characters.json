@@ -1,0 +1,18 @@
+{
+  "SLARDARMOD-SLARDAR_MOD.title": "The Slithereen Guard",
+  "SLARDARMOD-SLARDAR_MOD.titleObject": "The Slithereen Guard",
+  "SLARDARMOD-SLARDAR_MOD.shortTitle": "Slardar",
+  "SLARDARMOD-SLARDAR_MOD.description": "A deep-sea sentinel who strips armour before striking.\nSlow to start, unstoppable once the tide turns.",
+  "SLARDARMOD-SLARDAR_MOD.pronounSubject": "they",
+  "SLARDARMOD-SLARDAR_MOD.pronounObject": "them",
+  "SLARDARMOD-SLARDAR_MOD.pronounPossessive": "theirs",
+  "SLARDARMOD-SLARDAR_MOD.possessiveAdjective": "their",
+  "SLARDARMOD-SLARDAR_MOD.goldMonologue": "[sine]The tide collects its tribute.[/sine]",
+  "SLARDARMOD-SLARDAR_MOD.eventDeathPrevention": "The deep is not done with me yet.",
+  "SLARDARMOD-SLARDAR_MOD.aromaPrinciple": "[sine][red]Armour is only a delay. The abyss is patient.[/red][/sine]",
+  "SLARDARMOD-SLARDAR_MOD.cardsModifierTitle": "Slithereen Cards",
+  "SLARDARMOD-SLARDAR_MOD.cardsModifierDescription": "The Slithereen Guard's cards will now appear in rewards and shops.",
+  "SLARDARMOD-SLARDAR_MOD.bestiaryQuote": "Its shell cracked like a mussel. The rest was current.",
+  "SLARDARMOD-SLARDAR_MOD.banter.alive.endTurnPing": "The tide does not wait.",
+  "SLARDARMOD-SLARDAR_MOD.banter.dead.endTurnPing": "..."
+}

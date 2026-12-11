@@ -102,6 +102,62 @@ Get-Url https://example.com/file.zip .tools\file.zip
 
 ## 7. 待办（未完成的环境项）
 
-- [ ] 安装 IDE（Rider 或 VS Code + C# DevKit）——需用户操作
-- [ ] 订阅 Steam Workshop 的 BaseLib（或用本仓库脚本从 GitHub 安装到 `mods\`）
+- [x] .NET SDK 9.0.321（装在 `<repo>\.tools\dotnet`，路径重定向见 §8.4）
+- [x] NuGet 包还原到 `<repo>\.tools\nuget-packages`（Godot.NET.Sdk / Krafs.Publicizer / BaseLib / ModAnalyzers / PckPacker）
+- [x] BaseLib 3.4.9 运行文件（从 NuGet 包的 `Content/` 安装到 `mods\BaseLib`）
+- [x] VS Code 1.150 已装（`C:\Program Files\Microsoft VS Code\bin\code.cmd`）；如需 C# 支持再装扩展
+- [ ] **BaseLibCompatibilityHelper** —— 当前唯一阻塞项，见 §8.2
 - [ ] 可选：把 `.tools\dotnet` 与 `C:\Program Files\Git\cmd` 加进用户 PATH（脚本已用绝对路径，非必需）
+
+## 8. 当前阻塞与网络现状（2026-12-12 实测）
+
+### 8.1 网络可用性（重要，别再重复踩）
+
+| 目标 | 状态 |
+|---|---|
+| `api.nuget.org` / `builds.dotnet.microsoft.com` | 早先可用（SDK 与 7 个包已成功下载），**后期退化为超时** |
+| `megadot.megacrit.com` | 可达但被限速到 **~12 KB/s**（551 MB 需十余小时，已放弃） |
+| `downloads.godotengine.org` | 返回 200 但内容是 JS 页面，不是二进制 |
+| `github.com` release 资源 / `codeload` / `api.github.com` | **挂起或 `socket hang up`**，多次重试均失败 |
+
+结论：**不要依赖 GitHub 的 release 资源下载**。`scripts/fetch.mjs` 已内置重试 + Range 断点续传，
+但对持续挂起的连接无效（每次要等 60s 空闲超时）。
+
+### 8.2 阻塞项：BaseLibCompatibilityHelper
+
+`BaseLib.dll` 3.4.9 加载时会反射自身全部类型，其中引用了程序集
+`BaseLibCompatibilityHelper, Version=1.0.0.0`。缺失即抛：
+
+```
+System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+Could not load file or assembly 'BaseLibCompatibilityHelper, Version=1.0.0.0, ...'
+```
+
+- 它**不在** `Alchyr.Sts2.BaseLib` 的 NuGet 包里（只有 `BaseLib.{dll,pck,json,props}`）。
+- 官方只提供 GitHub release 资源（`BaseLibCompatibilityHelper.dll` / `.json` / `.zip`），当前不可达。
+- 曾放一个**只有清单的桩**让依赖排序通过，但它满足不了程序集加载，已删除以免与真正的 mod 冲突。
+
+**解锁方式（任选其一）**：
+1. **Steam Workshop 订阅 BaseLib**（推荐，一次点击）：
+   `https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127`
+   Workshop 版本会连同 CompatibilityHelper 一起落到
+   `D:\Steam\steamapps\workshop\content\2868840\3737335127\`。
+   之后请**删除本地 `mods\BaseLib`**，避免同一 mod id 出现两份。
+2. 网络恢复后跑 `.\scripts\install-baselib.ps1 -FromGitHub`，并手工补齐 helper 的两个文件。
+3. 若已拿到 helper 文件，放进 `mods\BaseLibCompatibilityHelper\`（需 `.dll` + `.json`）。
+
+### 8.3 不依赖 Godot 的打包方式（已采用）
+
+MegaDot 下载被限速，因此 `.pck` 改由 NuGet 包 `BSchneppe.StS2.PckPacker` 在 `dotnet build` 时直接生成。
+本 mod 的 pck 只含 JSON/PNG，不需要 Godot 的资源导入，这条路完全够用；
+将来若需要场景/动画/自定义 shader，再回到 MegaDot 导出流程（`GodotPath` 已在 `Directory.Build.props` 预留）。
+
+### 8.4 Windows PowerShell 5.1 与本机路径的两个坑（已处理）
+
+1. **BOM**：本机只有 PS 5.1，BOM-less 的 `.ps1` 会按 ANSI 解码，中文变乱码甚至语法错误。
+   所有脚本必须 **UTF-8 with BOM** —— 改完跑 `scripts\to-utf8bom.ps1`。
+2. **原生程序 stderr**：`ErrorActionPreference=Stop` 下，node 往 stderr 写一行就会被提升为终止错误。
+   因此 `fetch.mjs` 成功时静默，`scripts/node.ps1` 用 `Start-Process` + 文件重定向调用它。
+3. **路径重定向**：`dotnet` 默认写 `%USERPROFILE%\.dotnet`、`%TEMP%`、`%APPDATA%\NuGet`，
+   本机受限时会 Access denied。`scripts/_env.ps1` 的 `Set-DotnetEnv` 已把它们重定向进 `.tools\`；
+   也正因如此，`$env:APPDATA` 会被改写，**真实游戏日志路径在 `_env.ps1` 加载时就固定**（`$script:GameLog`）。

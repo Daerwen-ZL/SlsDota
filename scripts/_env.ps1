@@ -20,7 +20,13 @@ $script:GitExe = 'C:\Program Files\Git\cmd\git.exe'
 $script:GameDir = 'D:\Steam\steamapps\common\Slay the Spire 2'
 $script:ModsDir = Join-Path $script:GameDir 'mods'
 $script:ModOutputDir = Join-Path $script:ModsDir $script:ModId
-$script:GameLog = Join-Path $env:APPDATA 'SlayTheSpire2\logs\godot.log'
+
+# 注意：Set-DotnetEnv 会把 APPDATA 重定向进 .tools（为了构建自包含），
+# 所以真实的游戏日志路径必须在脚本加载时先固定下来，不能依赖运行时的 $env:APPDATA。
+$script:RealAppData = $env:APPDATA
+$script:GameLog = Join-Path $script:RealAppData 'SlayTheSpire2\logs\godot.log'
+
+function Get-GameLogPath { return $script:GameLog }
 
 function Get-PythonExe {
     $p = 'C:\Users\Administrator\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
@@ -53,6 +59,41 @@ function Assert-Dotnet {
     if (-not (Test-Path $script:DotnetExe)) {
         throw "dotnet not found at $($script:DotnetExe). Run scripts\setup-toolchain.ps1"
     }
+    Set-DotnetEnv
+}
+
+function Set-DotnetEnv {
+    <#
+    .NET 默认把首次运行配置写到 %USERPROFILE%\.dotnet、包缓存写到 %USERPROFILE%\.nuget，
+    两者都在工作区之外，沙箱会拒绝。把它们重定向到 .tools\ 下，工程因此自包含。
+    #>
+    $env:DOTNET_CLI_HOME = Join-Path $script:ToolsRoot 'dotnet-home'
+    $env:NUGET_PACKAGES = Join-Path $script:ToolsRoot 'nuget-packages'
+    $env:DOTNET_ROOT = Join-Path $script:ToolsRoot 'dotnet'
+    $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'
+    $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+    $env:DOTNET_NOLOGO = '1'
+    $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+    # MSBuild 会在 %TEMP% 下建 MSBuildTemp，默认位置在沙箱外会被拒绝。
+    $tmp = Join-Path $script:ToolsRoot 'tmp'
+    if (-not (Test-Path $tmp)) { New-Item -ItemType Directory -Force -Path $tmp | Out-Null }
+    $env:TMP = $tmp
+    $env:TEMP = $tmp
+    foreach ($d in @($env:DOTNET_CLI_HOME, $env:NUGET_PACKAGES)) {
+        if (-not (Test-Path $d)) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+    }
+
+    # NuGet 会读 %APPDATA%\NuGet\NuGet.Config，该路径在沙箱里不可读，
+    # 会导致 SDK 解析器直接报 "Failed to load NuGet settings"。
+    # 把 APPDATA 指向仓库内，并放一份我们自己的 NuGet 配置。
+    $appData = Join-Path $script:ToolsRoot 'appdata\Roaming'
+    $nugetCfgDir = Join-Path $appData 'NuGet'
+    if (-not (Test-Path $nugetCfgDir)) { New-Item -ItemType Directory -Force -Path $nugetCfgDir | Out-Null }
+    $repoNuget = Join-Path $script:RepoRoot 'NuGet.Config'
+    if ((Test-Path $repoNuget) -and -not (Test-Path (Join-Path $nugetCfgDir 'NuGet.Config'))) {
+        Copy-Item $repoNuget (Join-Path $nugetCfgDir 'NuGet.Config')
+    }
+    $env:APPDATA = $appData
 }
 
 function Get-ExportPresetName {

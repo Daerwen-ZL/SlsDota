@@ -1,0 +1,14 @@
+{
+  "id": "SlardarMod",
+  "name": "Slardar — 深渊守卫",
+  "author": "Slardar Mod Team",
+  "description": "以破甲与重击为核心的深海守卫角色，附疾行风险机制。",
+  "version": "v0.1.0",
+  "min_game_version": "0.115.0",
+  "has_pck": true,
+  "has_dll": true,
+  "dependencies": [
+    {"id": "BaseLib", "min_version": "3.4.9"}
+  ],
+  "affects_gameplay": true
+}
