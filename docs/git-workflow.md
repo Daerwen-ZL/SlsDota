@@ -16,6 +16,44 @@ git config core.autocrlf false           # 换行交给 .gitattributes
 git config core.longpaths true           # Windows 路径上限
 ```
 
+### 1.1 本仓库已配置的身份与凭据
+
+| 项 | 值 |
+|---|---|
+| `user.name` / `user.email` | 已配置（全局 + 本仓库各一份，仓库自包含） |
+| 提交编码 | `i18n.commitEncoding=UTF-8` / `i18n.logOutputEncoding=UTF-8`（中文提交信息不乱码） |
+| 文件名编码 | `core.quotePath=false`（中文路径正常显示） |
+| 凭据助手 | `credential.helper=manager`（Git Credential Manager） |
+| 远端 | `origin` → GitHub（HTTPS） |
+
+**密码/令牌怎么存**：不落盘到任何仓库文件或 `.gitconfig`。首次 `git push` 时 GCM 会弹窗，
+选「用浏览器登录」走 GitHub OAuth，凭据由 Windows 凭据管理器**加密**保存。相关命令：
+
+```powershell
+# 查看是否已存（名字形如 git:https://github.com）
+cmdkey /list | Select-String github
+# 删除已保存的 GitHub 凭据（换账号或令牌失效时）
+cmdkey /delete:git:https://github.com
+```
+
+> 若提交要归属到 GitHub 账号，`user.email` 必须是该账号已验证的邮箱，或使用
+> `<id>+<username>@users.noreply.github.com` 形式；否则 commit 会显示为「未关联用户」。
+
+**远端还需要一次手动动作**：先在 GitHub 上创建一个空仓库（不要勾选初始化 README），
+然后 `git push -u origin main`。若仓库名不是 `SlsMod`，改：
+
+```powershell
+git remote set-url origin https://github.com/<你的用户名>/<仓库名>.git
+```
+
+**网络受限时的保底**：本机到 GitHub/Gitee/GitLab 曾长时间不通，此时可离线快照：
+
+```powershell
+git bundle create C:\Workspace\_backup\SlsMod-<日期>.bundle --all
+# 恢复：git clone <bundle 路径> <目标目录>
+```
+
+
 ## 2. 版权隔离（最重要的一条）
 
 Dota 2 / Valve 的官方素材、以及 AI 生成草稿，**只能放在 `assets_local/`**，该目录被 `.gitignore` 排除，
