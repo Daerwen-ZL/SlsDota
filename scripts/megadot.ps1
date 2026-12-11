@@ -25,4 +25,6 @@ if (-not $env:DOTNET_ROOT) {
 }
 
 & $exe @Arguments
-exit $LASTEXITCODE
+$code = $LASTEXITCODE
+# See scripts/gdre.ps1: exit only when this script owns the process (-File run).
+if ($MyInvocation.InvocationName -ne '&') { exit $code }

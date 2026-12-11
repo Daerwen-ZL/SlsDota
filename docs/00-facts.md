@@ -139,9 +139,9 @@ Get-Url https://example.com/file.zip .tools\file.zip
 - [x] **MegaDot 4.5.1-m.14** —— 已装 `.tools\MegaDot`（sha256 校验通过），导出实测可用
 - [x] **GDRE Tools 2.7.4** —— 已装 `.tools\GDRE`，`--list-files` / `--recover` 实测可用
 - [x] 工具链自检：`.\scripts\verify-tools.ps1`（`-Full` 会做一次 pck 导出 + GDRE 读回）
-- [ ] **`dotnet publish` 仍不可用**：MegaDot 已装，但 `GodotPublish`（csproj L120-129）在 MSBuild 里
-      起 Godot 时没有 `DOTNET_ROOT`，且工程缺 `.sln`（导出只 warning，产物还含 `.cs` 源码）。
-      要启用需先在 `local.props` 设 `GodotPath` 并在 Exec 里补环境变量，见 §8.5
+- [x] **`dotnet publish` 正式链已打通**（2026-12-12）：`publish.ps1` 默认走 MegaDot 导出，
+      pck 含 43 文件、0 个 `.cs`，游戏实测加载成功；细节与坑见 §8.5
+- [x] `*.import` / `*.cs.uid` 已入库（Godot 元数据，缺了会重建并告警）
 - [ ] 可选：把 `.tools\dotnet` 与 `C:\Program Files\Git\cmd` 加进用户 PATH（脚本已用绝对路径，非必需）
 
 ## 8. 当前阻塞与网络现状（2026-12-12 实测）
@@ -257,46 +257,65 @@ Could not load file or assembly 'BaseLibCompatibilityHelper, Version=1.0.0.0, ..
    放好后跑 `.\scripts\verify.ps1` 并启动游戏，日志应出现成功加载 BaseLib 与 SlardarMod。
 3. 网络恢复后再试 `.\scripts\install-baselib.ps1 -FromGitHub`（脚本会自动补 `BaseLib.dll` 等，但 helper 仍需手动）。
 
-### 8.3 不依赖 Godot 的打包方式（仍为默认）
+### 8.3 两条 pck 链：正式（MegaDot）与快速（PckPacker）
 
-`.pck` 由 NuGet 包 `BSchneppe.StS2.PckPacker` 在 `dotnet build` 时直接生成。
-本 mod 的 pck 只含 JSON/PNG，不需要 Godot 的资源导入，这条路完全够用，`publish.ps1` 也一直用它。
+`.pck` 有两条互通的生成路径，资源根一致（`res://SlardarMod/...`），**互换不需要改游戏配置**：
 
-**2026-12-12 更新**：MegaDot 已装好（§8.5），所以"将来需要场景/动画/shader 再走 Godot 导出"这条路
-已经可用，但**默认构建链不变**——PckPacker 更快，也不依赖 MSBuild 里的 Godot 环境。
+| | 正式链（默认） | 快速链（`-Quick`） |
+|---|---|---|
+| 命令 | `.\scripts\publish.ps1` | `.\scripts\publish.ps1 -Quick` |
+| 生成 | `dotnet publish` → `GodotPublish` → MegaDot `--export-pack` | `dotnet build` → `BSchneppe.StS2.PckPacker` |
+| 引擎 | 4.5.1.m.14（与游戏一致） | 托管实现，无引擎 |
+| 耗时 | ~15–30 s（首次导入更久） | ~2 s |
+| 产物 | 43 文件 / ~190 KB（含 `.ctex`、`project.binary`、编辑器缓存） | 39 文件 / ~175–192 KB（纯资源） |
+| 适用 | 发布前、动过图片/文本/场景 | 纯代码迭代、断网、MegaDot 未装 |
 
-### 8.5 MegaDot 装了之后能做什么、还差什么
+两条链都不含 `.cs` 源码；正式链靠 `export_presets.cfg` 的 `exclude_filter` 排除，
+快速链本来就只按资源清单打包。
 
-已实测（`scripts\verify-tools.ps1 -Full` 覆盖）：
+### 8.5 正式导出链（2026-12-12 打通，含实测）
+
+`dotnet publish` 现在可直接用，`publish.ps1` 默认就走它：
 
 ```powershell
-# 版本：必须与游戏内嵌引擎一致
-.\scripts\megadot.ps1 --headless --version      # 4.5.1.m.14.mono.custom_build
-
-# 导出 pck（约 30-60 s，产物 205 KB）
-.\scripts\megadot.ps1 --headless --path .\SlardarMod --export-pack BasicExport out.pck
-
-# GDRE：列 pck 内容 / 整包恢复成可编辑工程
-.\scripts\gdre.ps1 --headless --list-files="D:\...\SlayTheSpire2.pck"
-.\scripts\gdre.ps1 --headless --recover="D:\...\SlayTheSpire2.pck" --output=.tools\tmp\sts2-recovered
+.\scripts\publish.ps1              # 正式链：publish + MegaDot 导出 + 部署
+.\scripts\publish.ps1 -Quick       # 快速链
+.\scripts\verify.ps1               # publish + pck 内容门禁 + 日志门禁
 ```
 
-三个坑（都已封装进 wrapper，直接用脚本就不会踩）：
+链路细节（改构建前必读）：
 
-1. **MegaDot 缺 hostfxr 会崩**：报 `.NET: Failed to load hostfxr` 后 `signal 11`。
-   `scripts\megadot.ps1` 会把 `DOTNET_ROOT` 指到 `.tools\dotnet`；`._sc_` 标记让编辑器数据留在
-   `.tools\MegaDot` 而不是 `%APPDATA%`（子进程写不进去）。
-2. **GDRE 起不来**：它启动即写 `%APPDATA%\Godot\app_userdata\...\logs`，被拒后直接段错误。
-   `scripts\gdre.ps1` 把 `APPDATA` 改到 `.tools\tmp\gdre-appdata` 再启动。
-3. **`--export-pack` 的告警**：`res://SlardarModCode/MainFile.cs is a C# file but no solution file exists`。
-   工程没有 `.sln`，导出不会失败，但会把 `.cs` 源码一起塞进 pck（205 KB vs PckPacker 的 175 KB）。
-   发布前若要启用 Godot 导出，必须先补 `.sln` 并在 `export_presets.cfg` 里排除 `*.cs`。
-4. **导出会弄脏工作树**：MegaDot 第一次打开工程会生成 `*.import` / `*.cs.uid`（26 个）。
-   当前默认链（PckPacker）不需要它们，本次已清理；等真正切到 Godot 导出时再决定是否提交
-   （Godot 官方建议 `.import` 入库，§6 也这么写）。
+1. **csproj `GodotPublish`**（`AfterTargets="Publish"`）调用
+   `scripts\godot-export.ps1 -Out <项目>\.godot\export\SlardarMod.pck`，
+   产物在工作区，**不直接写游戏目录**。
+2. **为什么不直接导出到 mods**：本机 **dotnet/MSBuild 子进程写不了 `D:\Steam\...`（Access denied）**，
+   但 PowerShell 能写。所以 Godot 只负责在仓库内产出 pck，部署统一由 `publish.ps1` 用 `Copy-Item`。
+   （这也是 csproj 里 `CopyToModsFolderOnBuild` 在本机一直失败、`build.ps1` 必须带
+   `-p:SkipCopyToMods=true` 的原因。）
+3. **必须带 `DOTNET_ROOT`**：MegaDot 找不到 hostfxr 时会 fork `dotnet list-sdks` 去探测，
+   而沙箱禁止它建管道（`Can't fork`），进程会**挂起而不是报错**。`godot-export.ps1` 负责设置。
+4. **退出码不可信**：编辑器存完 pck 后在关闭 rotated log 时可能崩（exit `-1` / `0xC0000005`，
+   崩溃点在 `RotatedFileLogger::rotate_file`）。`godot-export.ps1` 按**产物**判定成败
+   （存在、非空、本次运行时间内），成功就吞掉退出码并打印一行 `known shutdown crash, ignored`。
+5. **不需要 `.sln`**：因为 `*.cs` 已在 `exclude_filter` 里，Godot 不会走 C# 导出分支，
+   也就不会触发"no solution file exists"和内部编译（内部编译还会撞上第 2 条）。
+   `export_presets.cfg` 的排除项：`*.cs,*.uid,*.sln,*.csproj,*.props,*.DotSettings,*.md,SlardarMod.json`。
 
-**因此 `dotnet publish` 仍会失败**（csproj 的 `NeedGodotForPublish` 只检查 `GodotPath` 是否存在，
-而 `GodotPublish` 的 Exec 在 MSBuild 里没有 `DOTNET_ROOT`）。目前请继续用 `.\scripts\publish.ps1`。
+**实测证据（2026-12-12 03:4x）**：
+
+- `publish.ps1` → `[godot-export] pck ok (189.6 KB)`，部署后在 mods 目录；
+- GDRE 读回：**43 文件，0 个 `.cs`**，7 个本地化表、16 个 `.ctex` 齐全；
+- 启动游戏，日志：
+  `Loading Godot PCK ...\SlardarMod\SlardarMod.pck` →
+  `Finished mod initialization for 'Slardar — 深渊守卫' (SlardarMod).` →
+  `[BaseLib] ... gameplay modification enabled.`，`verify.ps1` 门禁通过；
+- 与 PckPacker pck 的日志对比：两者都能初始化，官方日志里 `Asset not cached` 告警 5 条、
+  旧链 19 条（告警数取决于进入哪个界面，不代表缺资源）。
+
+`scripts\verify-tools.ps1 -Full` 现在也会检查"导出的 pck 不含 `.cs`、且带本地化"。
+
+> `*.import` / `*.cs.uid` 已入库：Godot 每次打开工程都会校验它们，缺了会重新生成并告警。
+> 它们只影响编辑器/导入，不影响运行时。
 
 ### 8.4 Windows PowerShell 5.1 与本机路径的两个坑（已处理）
 

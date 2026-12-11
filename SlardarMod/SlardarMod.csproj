@@ -121,11 +121,17 @@
         <Error Text=" Godot path must be set up before publishing; Godot not found at path '$(GodotPath)'. Check Directory.Build.props file."
                Condition="'$(GodotPath)' == '' or !Exists('$(GodotPath)')"/>
     </Target>
-    
+
+    <!-- 正式导出链：MegaDot 以 export-pack 产出 pck。
+         产物先落到 $(GodotPckPath)（工作区内），再由 scripts/publish.ps1 复制到游戏 mods。
+         不直接导出到 mods 的原因：dotnet/MSBuild 子进程在本机写 D:\Steam 会被拒绝。
+         通过 scripts/godot-export.ps1 调用：它负责 DOTNET_ROOT，并按产物而不是退出码判定成败
+         （编辑器存完 pck 后关日志时可能崩，返回 -1）。 -->
     <Target Name="GodotPublish" AfterTargets="Publish" Condition="'$(GodotPath)' != '' and Exists('$(GodotPath)') and '$(IsInnerGodotExport)' != 'true'">
-        <Message Text="Exporting Godot .pck to mods folder" Importance="high"/>
-        <Exec Command="&quot;$(GodotPath)&quot; --headless --export-pack &quot;BasicExport&quot; &quot;$(ModsPath)$(MSBuildProjectName)/$(MSBuildProjectName).pck&quot;"
+        <Message Text="Exporting Godot .pck to $(GodotPckPath)" Importance="high"/>
+        <MakeDir Directories="$(GodotExportDir)"/>
+        <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\scripts\godot-export.ps1&quot; -Out &quot;$(GodotPckPath)&quot; -ProjectDir &quot;$(MSBuildProjectDirectory)&quot;"
               EnvironmentVariables="IsInnerGodotExport=true;MSBUILDDISABLENODEREUSE=1"
-              ContinueOnError="WarnAndContinue"/>
+              WorkingDirectory="$(MSBuildProjectDirectory)"/>
     </Target>
 </Project>

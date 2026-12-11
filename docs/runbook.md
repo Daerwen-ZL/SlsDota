@@ -22,13 +22,15 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 2. **构建+发布**：
    ```powershell
    .\scripts\build.ps1        # 只编译 C#，最快，用于代码迭代
-   .\scripts\publish.ps1      # 编译 + PckPacker 生成 pck + 复制到 mods 目录（改了文本/图片必须用这个）
-   .\scripts\verify.ps1       # publish + 扫日志
+   .\scripts\publish.ps1      # 正式链：dotnet publish + MegaDot 导出 pck + 复制到 mods（改了文本/图片必须用这个）
+   .\scripts\publish.ps1 -Quick  # 快速链：PckPacker 直接拼 pck（秒级，不含场景/动画时够用）
+   .\scripts\verify.ps1       # publish + pck 内容门禁 + 扫日志
    .\scripts\screenshot.ps1   # 截当前游戏窗口，用于核对 UI（.tools\shots）
    ```
    > 只改 `.cs` 时用 `build.ps1`；**任何文本/图片/场景改动都必须 `publish.ps1`**，
    > 否则游戏里看不到变化——这是新手最常犯的错。
-   > pck 由 `BSchneppe.StS2.PckPacker` 在构建时生成，**不需要安装 Godot**（原因见 00-facts §8.3）。
+   > 默认走 MegaDot 4.5.1 正式导出（与游戏同版本引擎）；`-Quick` 走 PckPacker，
+   > 两者产出的资源路径一致（`res://SlardarMod/...`），正式链额外带 `project.binary` 等编辑器文件。
 3. **游戏内验证**：启动游戏 → `~` 或 `` ` `` 或 `*` 打开 dev console：
    - `help` 列命令，`help card` 查单条；
    - `card <ClassName>` 直接把牌加到手牌；

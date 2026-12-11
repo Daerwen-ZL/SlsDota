@@ -29,4 +29,8 @@ $env:APPDATA = $GdreUserData
 New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
 
 & $GdreExe @Arguments
-exit $LASTEXITCODE
+$code = $LASTEXITCODE
+# `exit` here would terminate a parent session too and can drop buffered stdout
+# when the script is dot-sourced or invoked with &; only a standalone -File run
+# should own the process exit code.
+if ($MyInvocation.InvocationName -ne '&') { exit $code }

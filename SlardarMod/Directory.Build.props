@@ -5,8 +5,19 @@
     <PropertyGroup>
         <!-- MegaDot 4.5.1 mono，由 scripts/setup-toolchain.ps1 装进仓库的 .tools\。
              路径用相对本文件的写法，换机器/换目录无需改；可用 local.props 覆盖。
-             注意：游戏不会加载比它自身更新版本引擎导出的 .pck，所以这里必须是 4.5.1。 -->
-        <GodotPath Condition="'$(GodotPath)' == ''">$(MSBuildThisFileDirectory)..\.tools\MegaDot\MegaDot.exe</GodotPath>
+             注意：游戏不会加载比它自身更新版本引擎导出的 .pck，所以这里必须是 4.5.1。
+             优先用 _console 版：无窗口环境下它带控制台，输出不会丢。 -->
+        <GodotPath Condition="'$(GodotPath)' == ''">$(MSBuildThisFileDirectory)..\.tools\MegaDot\MegaDot_v4.5.1-stable_mono_win64_console.exe</GodotPath>
+
+        <!-- MegaDot 是 Godot 编辑器：缺少 hostfxr 会直接 abort（signal 11）。
+             导出时通过 Exec 的 EnvironmentVariables 把 DOTNET_ROOT 传进去。 -->
+        <GodotDotnetRoot Condition="'$(GodotDotnetRoot)' == ''">$(MSBuildThisFileDirectory)..\.tools\dotnet</GodotDotnetRoot>
+
+        <!-- 导出产物落在工作区而不是游戏目录：
+             dotnet/MSBuild 子进程在本机写不了 D:\Steam\...\mods（Access denied），
+             由 scripts/publish.ps1 用 PowerShell 复制过去。 -->
+        <GodotExportDir Condition="'$(GodotExportDir)' == ''">$(MSBuildProjectDirectory)\.godot\export\</GodotExportDir>
+        <GodotPckPath Condition="'$(GodotPckPath)' == ''">$(GodotExportDir)$(MSBuildProjectName).pck</GodotPckPath>
 
         <!-- Sts2Path 一般由 Sts2PathDiscovery.props 自动发现（注册表 / Steam 库）；
              发现不到时在 local.props 里显式指定，例如：

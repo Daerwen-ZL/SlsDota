@@ -35,6 +35,28 @@ $pck = Join-Path $ModOutputDir "$ModId.pck"
 if (-not (Test-Path $pck)) {
     Write-Warning "no pck yet (pure-code iteration is fine; text/images need one)"
 }
+else {
+    # pck 内容门禁：正式链（MegaDot 导出）必须排除 C# 源码，否则等于把实现打包公开。
+    # 用 GDRE 直接读 pck 文件清单；没装 GDRE 时只告警，不阻塞。
+    $gdre = Join-Path $ToolsRoot 'GDRE\gdre_tools.exe'
+    if (Test-Path $gdre) {
+        $savedAppData = $env:APPDATA
+        $env:APPDATA = Join-Path $ToolsRoot 'tmp\gdre-appdata'
+        New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+        $list = @(cmd /c "`"$gdre`" --headless --list-files=`"$pck`" 2>&1")
+        $env:APPDATA = $savedAppData
+        $files = @($list | Where-Object { $_ -match 'res://' })
+        $cs = @($files | Where-Object { $_ -match '\.cs$' })
+        if ($cs.Count -gt 0) {
+            $cs | Select-Object -First 5 | ForEach-Object { Write-Host "  pck 内含源码: $_" -ForegroundColor Red }
+            throw "pck 里含 $($cs.Count) 个 .cs 文件——正式链必须排除源码（检查 export_presets.cfg 的 exclude_filter）"
+        }
+        Write-Host ("[verify] pck: {0} files, 0 .cs" -f $files.Count)
+    }
+    else {
+        Write-Warning 'GDRE 未安装，跳过 pck 内容检查（run scripts\setup-gdre.ps1）'
+    }
+}
 
 # ── 日志检查 ───────────────────────────────────────────────────────────────
 if (-not (Test-Path $GameLog)) {

@@ -17,11 +17,18 @@
 - 安装脚本：`scripts/setup-gdre.ps1`；`scripts/fetch-chunk.mjs`（Range 分块 + 多连接 + 断点续传）
 - 运行包装：`scripts/megadot.ps1`（补 `DOTNET_ROOT`）、`scripts/gdre.ps1`（重定向 `APPDATA`）
 - 自检：`scripts/verify-tools.ps1`（`-Full` 时做一次 pck 导出 + GDRE 读回）
+- 正式打包链：`publish.ps1` 默认 `dotnet publish` → `GodotPublish` → MegaDot `--export-pack`，
+  pck 由与游戏同版本引擎（4.5.1-m.14）导出；`-Quick` 保留 PckPacker 快速链
+- 导出包装：`scripts/godot-export.ps1`（设 `DOTNET_ROOT`、按产物判定成败、吞掉编辑器关日志崩溃的退出码）
+- pck 内容门禁：`verify.ps1` 用 GDRE 检查 pck 不含 `.cs` 且带本地化
+- Godot 元数据入库：`*.import` / `*.cs.uid`
 
 ### Fixed
 - Windows PowerShell 5.1 编码坑：所有脚本统一 UTF-8 BOM（`scripts/to-utf8bom.ps1`）
 - `dotnet` 的 home/temp/NuGet 路径重定向到仓库内，构建自包含
 - 下载被 CDN tarpit（整文件 GET 零字节）：改 Range 分块后 551 MB 只需 24 s
+- `build.ps1` 单独运行必失败（MSBuild 写不了游戏目录）：统一带 `-p:SkipCopyToMods=true`
+- `megadot.ps1` / `gdre.ps1` 的 `exit` 在被 `&` 调用时会截断管道输出
 
 ### Known issues
 - **BaseLibCompatibilityHelper 缺失**导致 BaseLib 无法加载（详见 `docs/00-facts.md` §8.2）；

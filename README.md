@@ -25,8 +25,9 @@
 
 # 3) 构建 / 发布 / 校验
 .\scripts\build.ps1      # 只编译 C#
-.\scripts\publish.ps1    # 编译 + 打包 pck + 复制到 mods 目录
-.\scripts\verify.ps1     # 上面两个 + 扫日志
+.\scripts\publish.ps1    # 正式链：dotnet publish + MegaDot 导出 pck + 复制到 mods 目录
+.\scripts\publish.ps1 -Quick  # 快速链：PckPacker 拼 pck（秒级，开发迭代用）
+.\scripts\verify.ps1     # publish + pck 内容门禁 + 扫日志
 .\scripts\verify-tools.ps1   # 工具链自检（-Full 会做一次 pck 导出 + GDRE 读回）
 ```
 

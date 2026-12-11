@@ -107,6 +107,8 @@ if ($Full) {
     if ($exported) {
         $r = Invoke-Captured (Join-Path $PSScriptRoot 'gdre.ps1') @('--headless', "--list-files=$pck")
         Report 'GDRE --list-files' ($r.Text -match 'Contents:') ''
+        Report 'exported pck excludes C# sources' (-not ($r.Text -match 'res://[^\r\n]*\.cs')) ''
+        Report 'exported pck ships localization' ($r.Text -match 'res://[^\r\n]*localization[^\r\n]*\.json') ''
     }
 }
 

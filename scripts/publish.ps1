@@ -1,20 +1,27 @@
 ﻿# scripts/publish.ps1 — 构建 + 打包 pck + 部署到游戏 mods 目录。
 #
-# 链路：
-#   1) dotnet build            —— 产出 SlardarMod.dll；PckPacker 顺带产出 SlardarMod.pck
-#   2) 用 PowerShell 复制      —— 把 json / dll / pdb / pck 放进 <游戏>\mods\SlardarMod\
+# 两条链：
+#   默认（正式链）: dotnet publish → GodotPublish 目标 → MegaDot --export-pack
+#                   → <项目>\.godot\export\SlardarMod.pck（= 游戏同一版本引擎导出）
+#   -Quick        : dotnet build → BSchneppe.StS2.PckPacker 直接拼 pck（秒级，只含 JSON/PNG）
 #
-# 为什么不用模板自带的 build 时复制、也不用 Godot 导出：
-#   * MSBuild 的 Copy 任务在本机受限环境下被拒绝，而 PowerShell 复制正常；
-#   * MegaDot 下载被限速到 ~12 KB/s（551 MB 需十余小时），
-#     而本 mod 的 pck 只含 JSON/PNG，用 BSchneppe.StS2.PckPacker 在构建时直接生成即可。
-#   详见 docs/00-facts.md。
+# 为什么产物先落在工作区、再由本脚本复制：
+#   MSBuild/dotnet 子进程在本机写不了 D:\Steam\...\mods（Access denied），
+#   而 PowerShell 能写。所以 Godot 只负责在仓库内产出 pck，部署统一走 PowerShell。
 #
-# 改了文本/图片必须走本脚本（或至少重建），只 build 不会让游戏看到变化。
+# 为什么 build 也要 SkipCopyToMods=true：
+#   csproj 里的 CopyToModsFolderOnBuild 是模板行为，同样会撞上上面的限制；
+#   部署由本脚本负责，构建不应有副作用。
+#
+# Usage:
+#   .\scripts\publish.ps1                 # 正式链（MegaDot 导出）
+#   .\scripts\publish.ps1 -Quick          # 快速链（PckPacker，仅 C#/JSON/PNG 改动时够用）
+#   .\scripts\publish.ps1 -NoCopy         # 只构建，不部署
 
 [CmdletBinding()]
 param(
     [ValidateSet('Debug', 'Release')] [string] $Configuration = 'Debug',
+    [switch] $Quick,
     [switch] $NoCopy
 )
 
@@ -25,20 +32,28 @@ $ErrorActionPreference = 'Stop'
 Assert-Dotnet
 $csproj = Assert-Project
 
-# ── 1) 构建（含 PckPacker 打包）────────────────────────────────────────────
-Write-Host "[publish] build ($Configuration)"
-& $DotnetExe build $csproj -c $Configuration -nologo -p:SkipCopyToMods=true
-if ($LASTEXITCODE -ne 0) { throw "dotnet build failed ($LASTEXITCODE)" }
-
 $outDir = Join-Path (Join-Path $ProjectDir '.godot\mono\temp\bin') $Configuration
+if ($Quick) {
+    Write-Host "[publish] quick chain: dotnet build + PckPacker ($Configuration)"
+    & $DotnetExe build $csproj -c $Configuration -nologo -p:SkipCopyToMods=true
+    if ($LASTEXITCODE -ne 0) { throw "dotnet build failed ($LASTEXITCODE)" }
+    $pckSource = Join-Path $outDir "$ModId.pck"
+}
+else {
+    Write-Host "[publish] official chain: dotnet publish + MegaDot export ($Configuration)"
+    & $DotnetExe publish $csproj -c $Configuration -nologo -p:SkipCopyToMods=true
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
+    $pckSource = Join-Path $ProjectDir ".godot\export\$ModId.pck"
+}
+
 $artifacts = @(
     @{ Name = "$ModId.dll"; Required = $true },
     @{ Name = "$ModId.json"; Required = $true; Source = $ManifestPath },
     @{ Name = "$ModId.pdb"; Required = $false },
-    @{ Name = "$ModId.pck"; Required = $true }
+    @{ Name = "$ModId.pck"; Required = $true; Source = $pckSource }
 )
 
-# ── 2) 部署 ───────────────────────────────────────────────────────────────
+# ── 部署 ───────────────────────────────────────────────────────────────────
 New-Item -ItemType Directory -Force -Path $ModOutputDir | Out-Null
 
 foreach ($a in $artifacts) {
@@ -56,8 +71,8 @@ foreach ($a in $artifacts) {
 }
 
 Write-Host "[publish] -> $ModOutputDir"
-Get-ChildItem $ModOutputDir |
-    Select-Object Name, @{ n = 'KB'; e = { [math]::Round($_.Length / 1KB, 1) } }, LastWriteTime |
-    Format-Table -AutoSize
+Get-ChildItem $ModOutputDir | ForEach-Object {
+    Write-Host ("  {0,-18} {1,8} KB  {2}" -f $_.Name, [math]::Round($_.Length / 1KB, 1), $_.LastWriteTime)
+}
 
 Write-Host '[publish] ok — 游戏内 Settings -> Mod Settings 检查是否标红；改动需重启游戏生效'
