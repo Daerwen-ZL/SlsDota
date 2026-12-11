@@ -143,8 +143,15 @@ Could not load file or assembly 'BaseLibCompatibilityHelper, Version=1.0.0.0, ..
    Workshop 版本会连同 CompatibilityHelper 一起落到
    `D:\Steam\steamapps\workshop\content\2868840\3737335127\`。
    之后请**删除本地 `mods\BaseLib`**，避免同一 mod id 出现两份。
-2. 网络恢复后跑 `.\scripts\install-baselib.ps1 -FromGitHub`，并手工补齐 helper 的两个文件。
-3. 若已拿到 helper 文件，放进 `mods\BaseLibCompatibilityHelper\`（需 `.dll` + `.json`）。
+2. **手动下载两个文件**（最可靠，绕开本机网络问题）：
+   用浏览器打开下面两个地址并保存，
+   - `https://github.com/Alchyr/BaseLib-StS2/releases/download/v3.4.9/BaseLibCompatibilityHelper.dll`
+   - `https://github.com/Alchyr/BaseLib-StS2/releases/download/v3.4.9/BaseLibCompatibilityHelper.json`
+
+   放进 `D:\Steam\steamapps\common\Slay the Spire 2\mods\BaseLibCompatibilityHelper\`，
+   目录里最终应是这两个文件（`has_pck:false`，`.json` 里声明 `has_dll:true` 即可）。
+   放好后跑 `.\scripts\verify.ps1` 并启动游戏，日志应出现成功加载 BaseLib 与 SlardarMod。
+3. 网络恢复后再试 `.\scripts\install-baselib.ps1 -FromGitHub`（脚本会自动补 `BaseLib.dll` 等，但 helper 仍需手动）。
 
 ### 8.3 不依赖 Godot 的打包方式（已采用）
 
