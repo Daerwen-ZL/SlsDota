@@ -8,10 +8,7 @@
 # 为什么产物先落在工作区、再由本脚本复制：
 #   MSBuild/dotnet 子进程在本机写不了 D:\Steam\...\mods（Access denied），
 #   而 PowerShell 能写。所以 Godot 只负责在仓库内产出 pck，部署统一走 PowerShell。
-#
-# 为什么 build 也要 SkipCopyToMods=true：
-#   csproj 里的 CopyToModsFolderOnBuild 是模板行为，同样会撞上上面的限制；
-#   部署由本脚本负责，构建不应有副作用。
+#   csproj 里复制到 mods 的目标因此改成 opt-in（-p:CopyToMods=true），默认不参与构建。
 #
 # Usage:
 #   .\scripts\publish.ps1                 # 正式链（MegaDot 导出）

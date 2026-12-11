@@ -27,7 +27,8 @@
 - Windows PowerShell 5.1 编码坑：所有脚本统一 UTF-8 BOM（`scripts/to-utf8bom.ps1`）
 - `dotnet` 的 home/temp/NuGet 路径重定向到仓库内，构建自包含
 - 下载被 CDN tarpit（整文件 GET 零字节）：改 Range 分块后 551 MB 只需 24 s
-- `build.ps1` 单独运行必失败（MSBuild 写不了游戏目录）：统一带 `-p:SkipCopyToMods=true`
+- `build.ps1` 单独运行必失败（MSBuild 写不了游戏目录）：复制到 mods 改为 `-p:CopyToMods=true` opt-in，
+  裸跑 `dotnet build` / `dotnet publish` 现在都可用
 - `megadot.ps1` / `gdre.ps1` 的 `exit` 在被 `&` 调用时会截断管道输出
 
 ### Known issues

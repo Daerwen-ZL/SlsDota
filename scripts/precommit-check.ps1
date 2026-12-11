@@ -84,6 +84,19 @@ foreach ($f in ($staged | Where-Object { $_ -like '*.cs' })) {
     }
 }
 
+# ── 6) PowerShell 脚本必须是 UTF-8 with BOM ───────────────────────────────
+# 本机只有 PS 5.1：BOM-less 的 .ps1 会按 ANSI 解码，中文注释/字符串里的字节可能
+# 把后面的语句"吃掉"，表现为脚本什么都没跑却报一个空错误码。这个坑踩过，拦住它。
+foreach ($f in ($staged | Where-Object { $_ -match '\.(ps1|psm1)$' })) {
+    $full = Join-Path $RepoRoot $f
+    if (-not (Test-Path $full)) { continue }
+    $bytes = [System.IO.File]::ReadAllBytes($full)
+    $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+    if (-not $hasBom) {
+        $errors.Add(("{0} 缺少 UTF-8 BOM（PS 5.1 会按 ANSI 解码）→ 跑 scripts\to-utf8bom.ps1" -f $f))
+    }
+}
+
 # ── 结果 ───────────────────────────────────────────────────────────────────
 if ($errors.Count -gt 0) {
     Write-Host ''

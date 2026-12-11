@@ -16,8 +16,8 @@ Assert-Dotnet
 $csproj = Assert-Project
 
 Write-Host "[build] $csproj ($Configuration)"
-# 部署一律由本脚本/PowerShell 负责：MSBuild 的 Copy 任务写不了游戏目录（见 publish.ps1 注释）。
-& $DotnetExe build $csproj -c $Configuration -nologo -p:SkipCopyToMods=true
+# 部署一律由本脚本/PowerShell 负责：csproj 里复制到 mods 的目标是 opt-in（-p:CopyToMods=true）。
+& $DotnetExe build $csproj -c $Configuration -nologo
 if ($LASTEXITCODE -ne 0) { throw "dotnet build failed ($LASTEXITCODE)" }
 
 if ($CopyToMods) {

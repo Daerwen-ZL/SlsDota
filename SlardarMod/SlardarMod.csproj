@@ -100,18 +100,18 @@
                  Importance="high" />
     </Target>
     
-    <!-- 注意：本项目关闭了"构建时自动复制到 mods 目录"，改由 scripts/publish.ps1 负责。
-         原因：MSBuild 的 Copy 任务在受限环境下会被拒绝，而 PowerShell 复制正常；
-         另外构建产生副作用（悄悄往游戏目录写文件）本身也不利于可复现。
-         需要恢复模板行为时：不传 -p:SkipCopyToMods=true 即可。 -->
-    <Target Name="CopyToModsFolderOnBuild" AfterTargets="PostBuildEvent" Condition="'$(SkipCopyToMods)' != 'true'">
+    <!-- 注意：复制到 mods 目录改为**显式 opt-in**（-p:CopyToMods=true），默认关闭。
+         原因：MSBuild 的 Copy 任务在本机写不了 D:\Steam\...\mods（Access denied，而 PowerShell 能写），
+         而且构建产生"悄悄往游戏目录写文件"的副作用本身也不利于可复现。
+         部署由 scripts/publish.ps1 负责；需要恢复模板行为时传 -p:CopyToMods=true。 -->
+    <Target Name="CopyToModsFolderOnBuild" AfterTargets="PostBuildEvent" Condition="'$(CopyToMods)' == 'true' And '$(SkipCopyToMods)' != 'true'">
         <Message Text="Copying .dll .pdb and .json to mods folder." Importance="high" />
         <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/" />
         <Copy SourceFiles="$(AssemblyName).json" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/" />
         <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/" />
     </Target>
 
-    <Target Name="CopyQuickPck" AfterTargets="PackPck" Condition="'$(SkipCopyToMods)' != 'true' And Exists('$(PckPackerOutputPath)') And '$(PckPackerSkipped)' != 'true'">
+    <Target Name="CopyQuickPck" AfterTargets="PackPck" Condition="'$(CopyToMods)' == 'true' And '$(SkipCopyToMods)' != 'true' And Exists('$(PckPackerOutputPath)') And '$(PckPackerSkipped)' != 'true'">
         <Message Text="Copying quick .pck to mods folder." Importance="high"/>
         <Copy SourceFiles="$(PckPackerOutputPath)"
               DestinationFolder="$(ModsPath)/$(MSBuildProjectName)" />

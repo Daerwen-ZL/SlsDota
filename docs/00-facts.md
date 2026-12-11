@@ -290,8 +290,8 @@ Could not load file or assembly 'BaseLibCompatibilityHelper, Version=1.0.0.0, ..
    产物在工作区，**不直接写游戏目录**。
 2. **为什么不直接导出到 mods**：本机 **dotnet/MSBuild 子进程写不了 `D:\Steam\...`（Access denied）**，
    但 PowerShell 能写。所以 Godot 只负责在仓库内产出 pck，部署统一由 `publish.ps1` 用 `Copy-Item`。
-   （这也是 csproj 里 `CopyToModsFolderOnBuild` 在本机一直失败、`build.ps1` 必须带
-   `-p:SkipCopyToMods=true` 的原因。）
+   模板自带的 `CopyToModsFolderOnBuild` / `CopyQuickPck` 已改为 **opt-in**（`-p:CopyToMods=true`），
+   因此裸跑 `dotnet build` / `dotnet publish` 也不会因为写游戏目录而失败。
 3. **必须带 `DOTNET_ROOT`**：MegaDot 找不到 hostfxr 时会 fork `dotnet list-sdks` 去探测，
    而沙箱禁止它建管道（`Can't fork`），进程会**挂起而不是报错**。`godot-export.ps1` 负责设置。
 4. **退出码不可信**：编辑器存完 pck 后在关闭 rotated log 时可能崩（exit `-1` / `0xC0000005`，
