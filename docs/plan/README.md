@@ -20,7 +20,7 @@
 
 | 优先级 | 任务 | 状态 |
 |---|---|---|
-| P0 | M1 机制骨架：细化计划见 §8，等待本轮范围与验收确认 | ⏸ 待确认 |
+| P0 | M1 机制骨架：细化计划见 §8；用户暂缓开工 | ⏸ 暂缓 |
 
 ## 3. 阻塞项
 
@@ -42,6 +42,8 @@
 | S6 | Workshop approved | `ModUploader.exe status` |
 | S7 | 历史可审计：里程碑有附注标签，每张牌独立提交含证据 | `git log --decorate` |
 | S8 | 干净克隆可复现 | 临时目录跑 `clone → bootstrap → publish` |
+
+**步骤级验收证据**（适用所有 Milestone）：dev console 可复现步骤写入 `runbook.md` + 提交体附关键日志行 + 游戏内截图存 `.tools/shots/`（不入库，提交体注明文件名）。
 
 ## 5. 里程碑 DoD
 
