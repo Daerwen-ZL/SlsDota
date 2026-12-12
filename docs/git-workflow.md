@@ -113,8 +113,9 @@ feat(cards): TridentThrust 三叉戟突刺
 4. 校验 `design/*.csv` 列数与表头一致（字段内用中文分号，别用英文逗号）；
 5. 源码中出现 `Assembly.LoadFrom` / `LoadResourcePack` / `DynamicMethod` / `DllImport` / `Process.Start` 直接拒绝。
 
-## 7. 备份
+## 7. 推送与备份
 
+- 日常推送：`.\scripts\push.ps1`（失败自动退避重试，默认最多 12 次；`-DryRun` 预演，`-NoTags` 不推标签，退出码 0=成功/1=耗尽/2=参数或环境错误）。
 - M1 完成后加私有远端：`git remote add origin <url>` + `git push --all --tags`。
 - 每里程碑另做离线快照：`git bundle create dist/slardar-<tag>.bundle --all`。
 
