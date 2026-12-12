@@ -1,7 +1,8 @@
 # 内容设计 · 斯拉达（深渊守卫）
 
 > 本文只讲**游戏内容与可玩性**。数值的唯一规格源是 `design/*.csv`，本文只写规则与原则。
-> 实现进度 → [`00-plan.md`](00-plan.md) ｜ 已验证技术结论 → [`../kb/README.md`](../kb/README.md)
+> 实现进度 → [`../plan/README.md`](../plan/README.md) ｜ 已验证技术结论 → [`../../kb/README.md`](../../kb/README.md)
+> 注意区分：本文是**设计文档**；逐张数值在仓库根 `design/*.csv`。
 
 ## 1. 定位
 
@@ -56,9 +57,9 @@ M1 阶段禁止引入第 4 个自定义系统。
 
 | 内容 | 数量 | 规格位置 |
 |---|---|---|
-| 遗物 | 9（起始/升级/普通/商店/罕见×2/稀有×3） | [`design/relics.csv`](../design/relics.csv) |
-| 药水 | 3（普通/罕见/稀有） | [`design/potions.csv`](../design/potions.csv) |
-| 古代牌 | 2 | [`design/cards.csv`](../design/cards.csv) 的 `ABYSSAL_RIFT` / `TIDAL_OVERLORD` |
+| 遗物 | 9（起始/升级/普通/商店/罕见×2/稀有×3） | [`design/relics.csv`](../../design/relics.csv) |
+| 药水 | 3（普通/罕见/稀有） | [`design/potions.csv`](../../design/potions.csv) |
+| 古代牌 | 2 | [`design/cards.csv`](../../design/cards.csv) 的 `ABYSSAL_RIFT` / `TIDAL_OVERLORD` |
 
 古代牌来源：逆流重击 →（Archaic Tooth）深渊裂地；群潮霸主（Dusty Tome）。
 

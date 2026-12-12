@@ -1,8 +1,8 @@
 # 开发计划 · 斯拉达（深渊守卫）
 
 > 本文只讲**进度、任务、阻塞、验收**。
-> 内容与数值设计 → [`10-content-design.md`](10-content-design.md) ｜ 环境事实 → [`00-facts.md`](00-facts.md)
-> 操作手册 → [`runbook.md`](runbook.md) ｜ 已验证知识 → [`../kb/README.md`](../kb/README.md)
+> 内容与数值设计 → [`../design/README.md`](../design/README.md) ｜ 环境事实 → [`../00-facts.md`](../00-facts.md)
+> 操作手册 → [`../runbook.md`](../runbook.md) ｜ 已验证知识 → [`../../kb/README.md`](../../kb/README.md)
 
 ## 1. 进度
 

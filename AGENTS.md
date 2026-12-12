@@ -23,8 +23,8 @@
 
 | 文档 | 只讲什么 |
 |---|---|
-| `docs/00-plan.md` | 进度、任务、阻塞、验收 |
-| `docs/10-content-design.md` | 玩法与数值（数值规格源为 `design/*.csv`） |
+| `docs/plan/README.md` | 进度、任务、阻塞、验收 |
+| `docs/design/README.md` | 玩法与数值（数值规格源为 `design/*.csv`） |
 | `docs/00-facts.md` | 环境事实与开发记录（探索、失败、临时） |
 | `kb/` | 已验证且经用户确认的知识条目 |
 
