@@ -46,8 +46,8 @@ assets_local/   ★ Dota2/AI 素材放这里，永不入库
 
 ## 必读文档
 
-- [docs/plan/README.md](docs/plan/README.md) — **开发计划**（进度、任务、阻塞、验收）
-- [docs/design/README.md](docs/design/README.md) — **内容设计**（机制、牌池、数值、遗物、文本）
+- [docs/plan/devPlan.md](docs/plan/devPlan.md) — **总体开发计划**（进度、任务、阻塞、验收；各 Milestone 计划见其索引）
+- [docs/design/README.md](docs/design/README.md) — **内容设计总览与索引**（机制/文本等独立文档见其索引）
 - [kb/README.md](kb/README.md) — **知识库**（已验证并经确认的技术结论）
 - [docs/00-facts.md](docs/00-facts.md) — 环境与版本事实（改版本先看这里）
 - [docs/git-workflow.md](docs/git-workflow.md) — 提交/分支/标签规范与版权隔离

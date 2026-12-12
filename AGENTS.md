@@ -23,8 +23,10 @@
 
 | 文档 | 只讲什么 |
 |---|---|
-| `docs/plan/README.md` | 进度、任务、阻塞、验收 |
-| `docs/design/README.md` | 玩法与数值（数值规格源为 `design/*.csv`） |
+| `docs/plan/devPlan.md` | 总体进度、任务、阻塞、验收 |
+| `docs/plan/m<N>-*.md` | 各 Milestone 的细化开发计划 |
+| `docs/design/README.md` | 设计总览与索引 |
+| `docs/design/*.md` | 独立设计（机制、文本等） |
 | `docs/00-facts.md` | 环境事实与开发记录（探索、失败、临时） |
 | `kb/` | 已验证且经用户确认的知识条目 |
 
@@ -42,5 +44,5 @@
 
 开始新 Milestone 时按以下顺序执行；上一步未完成，不进入下一步。
 
-1. **设计定型**：检查 `docs/design/README.md` 中该 Milestone 所需设计条目；未定型或需修改时只处理设计，不进入第 2 步。
-2. **计划与拆分**：设计定型后，在 `docs/plan/README.md` 写细化计划——拆分为小步骤并写明每步可验证的验收方式，或说明为何不需拆分。
+1. **设计定型**：检查 `docs/design/` 下该 Milestone 所需设计条目；未定型或需修改时只处理设计，不进入第 2 步。
+2. **计划与拆分**：设计定型后，在 `docs/plan/m<N>-<主题>.md` 写该 Milestone 的细化计划——拆分为小步骤并写明每步可验证的验收方式，或说明为何不需拆分；总体文档 `devPlan.md` 只加索引，不写正文。
