@@ -31,9 +31,9 @@
   裸跑 `dotnet build` / `dotnet publish` 现在都可用
 - `megadot.ps1` / `gdre.ps1` 的 `exit` 在被 `&` 调用时会截断管道输出
 
-### Known issues
-- **BaseLibCompatibilityHelper 缺失**导致 BaseLib 无法加载（详见 `docs/00-facts.md` §8.2）；
-  Steam Workshop 订阅 BaseLib 可一次性解决
+### Fixed
+- **BaseLibCompatibilityHelper 已解决**：人工下载 release 附件后安装，三个 mod 全部正常加载
+  （过程与结论见 `docs/00-facts.md` §8.2）
 
 ## [0.1.0-m0] - 2026-12-12
 

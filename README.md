@@ -46,6 +46,7 @@ assets_local/   ★ Dota2/AI 素材放这里，永不入库
 
 ## 必读文档
 
+- [docs/00-plan.md](docs/00-plan.md) — **开发计划书**（进度、范围、验收标准、里程碑）
 - [docs/00-facts.md](docs/00-facts.md) — 环境与版本事实（改版本先看这里）
 - [docs/git-workflow.md](docs/git-workflow.md) — 提交/分支/标签规范与版权隔离
 - [docs/runbook.md](docs/runbook.md) — 日常循环、失败签名速查、离线 NuGet
