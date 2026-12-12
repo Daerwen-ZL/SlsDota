@@ -97,6 +97,16 @@ foreach ($f in ($staged | Where-Object { $_ -match '\.(ps1|psm1)$' })) {
     }
 }
 
+# ── 6) 文档一致性（仅当有 .md 变更时）─────────────────────────────────────
+# SDD 要求文档与实现一致；拆分/改名后最容易出现死链，这里用 check-docs.ps1 兜住。
+$mdChanged = $staged | Where-Object { $_ -like '*.md' }
+if ($mdChanged) {
+    $docOut = & (Join-Path $PSScriptRoot 'check-docs.ps1') 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $errors.Add("文档门禁未通过:`n  " + (($docOut | Select-Object -Last 12) -join "`n  "))
+    }
+}
+
 # ── 结果 ───────────────────────────────────────────────────────────────────
 if ($errors.Count -gt 0) {
     Write-Host ''
